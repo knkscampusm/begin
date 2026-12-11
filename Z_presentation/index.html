@@ -52,6 +52,10 @@ button.btn:disabled{opacity:.5;cursor:default}
 .walkbar #wName{width:140px}.walkbar #wPhone{width:170px}.walkbar #wPeople{width:64px}
 .walkbar .wp{color:var(--sub)}
 .closed .field,.closed .walkbar{opacity:.5}
+.placesel .chip input{margin:0 4px 0 0;vertical-align:-1px}
+.placesel .chip:has(input:checked){background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
+.dgroup{display:flex;align-items:center;gap:6px;margin-right:14px}
+.dgroup .gl{font-size:13px;font-weight:700;color:var(--sub)}
 .imewarn{margin-top:8px;color:var(--bad);font-weight:600}
 .stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px;margin-top:12px;height:280px}
 .result{border-radius:12px;padding:24px 28px;color:var(--tx);background:#fff;border:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
@@ -105,7 +109,7 @@ h3{margin:0 0 10px;font-size:15px}
 </head>
 <body>
 <header>
-  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_16:03</span> <span id="conn">연결 중…</span>
+  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_16:21</span> <span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">QR 출석</button>
     <button data-tab="stat">현황</button>
@@ -151,7 +155,7 @@ h3{margin:0 0 10px;font-size:15px}
 <!-- ───────── 현황 ───────── -->
 <section class="panel" id="p-stat">
   <div class="card row">
-    <b>설명회 날짜</b><div class="chips" id="statDates"></div>
+    <div class="chips" id="statDates"></div>
     <button class="btn line sm" id="xlsBtn" style="margin-left:auto">엑셀 다운로드</button>
   </div>
   <div class="stats" id="stats"></div>
@@ -187,7 +191,13 @@ h3{margin:0 0 10px;font-size:15px}
   <div class="card">
     <h3>설명회 예약 엑셀 업로드</h3>
     <p class="muted" style="margin-top:0">DSA에서 받은 예약 엑셀을 그대로 올리세요. 이름·연락처가 같은 사람은 이렇게 처리합니다.<br>
-    · 설명회 일시까지 같으면 <b>건너뜀</b> · 설명회 일시가 다르면 <b>올린 파일의 일시로 변경</b> · 없던 사람이면 <b>새로 추가</b><br>출석 기록은 그대로 유지됩니다.</p>
+    · 설명회 일시까지 같으면 <b>건너뜀</b> · 설명회 일시가 다르면 <b>올린 파일의 일시로 변경</b> · 없던 사람이면 <b>새로 추가</b><br>
+    · 파일에서 취소로 표시됐거나 파일에 없는 예약은 <b>취소 처리</b> (이미 출석한 분은 유지)<br>
+    비교는 고른 장소(이천/서울)의 예약끼리만 하고, 파일에 없어서 취소하는 건 파일에 든 날짜에만 적용합니다. 같은 분이 이천과 서울을 둘 다 예약해도 따로 관리됩니다. 연락처는 가린 번호(010-****-0000)로만 저장됩니다. 출석 기록은 그대로 유지됩니다.</p>
+    <div class="row placesel" style="margin-bottom:10px"><b>설명회 장소</b>
+      <label class="chip"><input type="radio" name="place" value="이천"> 이천 설명회</label>
+      <label class="chip"><input type="radio" name="place" value="서울"> 서울 설명회</label>
+      <span class="muted">장소를 먼저 고른 뒤 파일을 올려 주세요</span></div>
     <div class="drop" id="drop">여기로 파일을 끌어오거나 눌러서 선택<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
   </div>
   <div class="card" id="pv" style="display:none">
@@ -271,12 +281,15 @@ db.collection(COL).onSnapshot({includeMetadataChanges:true}, snap=>{
 }, err=>{ $('#conn').textContent='● 연결 오류: '+err.code; console.error(err); });
 
 const ppl = r => Number(r.people)||1;
-const isAtt = r => !!r.attendedAt;
-const attDay = r => r.attendedAt ? (r.attendedDate || ymd(tsDate(r.attendedAt))) : null;
+// 출석은 날짜별로 기록: att = { '2026-12-12': 시각, '2026-12-16': 시각 }
+const attMap = r => { const m={...(r.att||{})}; if(r.attendedAt){ const d=r.attendedDate||ymd(tsDate(r.attendedAt)); if(!m[d]) m[d]=r.attendedAt; } return m; };
+const attOn = (r,D) => { const v=attMap(r)[D]; return v?tsDate(v):null; };
+const attDays = r => { const m=attMap(r); return Object.keys(m).filter(d=>m[d]).sort(); };
+const isAtt = r => attDays(r).length>0;
 const maskPhone = p => { const d=digits(p); return d.length>=10 ? `${d.slice(0,3)}-****-${d.slice(-4)}` : (p||''); };
 const shortL = r => (r.sessionLabel||'').replace(/^.*\)\s*/,'') || r.time || '';
 const slotKey = r => `${r.time}|${r.sessionLabel}`;
-const dates = () => [...new Set([...ALL.map(r=>r.date), ...ALL.map(attDay)].filter(Boolean))].sort();
+const dates = () => [...new Set([...ALL.map(r=>r.date), ...ALL.flatMap(attDays)].filter(Boolean))].sort();
 let selDate = null;
 function pickDefaultDate(){
   const ds=dates(); if(!ds.length) return TODAY;
@@ -289,11 +302,11 @@ function groupOf(D){
   const live = res.filter(r=>!r.cancelled);
   return {
     res, live,
-    here: live.filter(r=>attDay(r)===D),                                  // 예약일에 출석
-    elsewhere: live.filter(r=>isAtt(r) && attDay(r)!==D),                 // 다른 날 와서 출석
-    absent: live.filter(r=>!isAtt(r)),
-    other: ALL.filter(r=>!r.walkIn && r.date!==D && attDay(r)===D),       // 다른 날짜 예약자가 이날 방문
-    walk: ALL.filter(r=>r.walkIn && attDay(r)===D),
+    here: live.filter(r=>attOn(r,D)),                                     // 예약일에 출석
+    elsewhere: live.filter(r=>!attOn(r,D) && isAtt(r)),                   // 다른 날에만 다녀감
+    absent: live.filter(r=>!attOn(r,D)),
+    other: ALL.filter(r=>!r.walkIn && r.date!==D && attOn(r,D)),          // 다른 날짜 예약자가 이날 방문
+    walk: ALL.filter(r=>r.walkIn && attOn(r,D)),
     cxl: res.filter(r=>r.cancelled)
   };
 }
@@ -308,11 +321,18 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 
 function renderDates(el){
   const ds=dates();
-  el.innerHTML = ds.length ? ds.map(d=>{
-    const g=groupOf(d); const vis=g.here.length+g.other.length+g.walk.length;
-    return `<span class="chip ${d===selDate?'on':''}" data-d="${d}">${fmtDate(d)} <small>${vis}/${g.live.length}</small></span>`;
-  }).join('') : '<span class="muted">엑셀 업로드 탭에서 예약 파일을 먼저 올려 주세요</span>';
+  if(!ds.length){ el.innerHTML='<span class="muted">엑셀 업로드 탭에서 예약 파일을 먼저 올려 주세요</span>'; return; }
+  const chip=d=>{ const g=groupOf(d); const vis=g.here.length+g.other.length+g.walk.length;
+    return `<span class="chip ${d===selDate?'on':''}" data-d="${d}">${fmtDate(d)} <small>${vis}/${g.live.length}</small></span>`; };
+  const groups=new Map();
+  ds.forEach(d=>{ const p=placeOfDate(d)||'기타'; if(!groups.has(p)) groups.set(p,[]); groups.get(p).push(d); });
+  const order=['이천','서울',...[...groups.keys()].filter(k=>k!=='이천'&&k!=='서울')];
+  el.innerHTML = order.filter(p=>groups.has(p)).map(p=>`<span class="dgroup"><span class="gl">${esc(p==='기타'?'기타':p+' 설명회')}</span>${groups.get(p).map(chip).join('')}</span>`).join('');
   el.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ selDate=c.dataset.d; renderAll(); });
+}
+function placeOfDate(d){
+  const c={}; ALL.filter(r=>!r.walkIn && r.date===d && r.place).forEach(r=>c[r.place]=(c[r.place]||0)+1);
+  return Object.keys(c).sort((a,b)=>c[b]-c[a])[0] || '';
 }
 const isSessionDay = () => ALL.some(r=>!r.walkIn && r.date===TODAY);
 let wasOpen=null;
@@ -329,7 +349,8 @@ function applyDayLock(){
 function renderAll(){
   selDate = pickDefaultDate();
   applyDayLock();
-  $('#scanDates').innerHTML=`<span class="chip on">${fmtDate(TODAY)} 오늘</span>`+(TEST_DATE?' <span class="badge b-x">테스트 모드</span>':'');
+  const tp=placeOfDate(TODAY);
+  $('#scanDates').innerHTML=`<span class="chip on">${tp?esc(tp)+' 설명회 · ':''}${fmtDate(TODAY)} 오늘</span>`+(TEST_DATE?' <span class="badge b-x">테스트 모드</span>':'');
   renderDates($('#statDates'));
   renderCounter(); renderStat();
 }
@@ -338,7 +359,7 @@ function renderAll(){
 function renderCounter(){
   const g=groupOf(TODAY);
   const vis=[...g.here,...g.other,...g.walk];
-  $('#mini').innerHTML = slotsOf(TODAY).map(sl=>{ const a=g.live.filter(r=>slotKey(r)===sl.key); const t=a.filter(r=>attDay(r)===TODAY);
+  $('#mini').innerHTML = slotsOf(TODAY).map(sl=>{ const a=g.live.filter(r=>slotKey(r)===sl.key); const t=a.filter(r=>attOn(r,TODAY));
       return `<span>${esc(sl.short)} <b>${t.length}</b>/${a.length}</span>`; }).join('')
     + (g.other.length?`<span>다른 날짜 <b>${g.other.length}</b></span>`:'')
     + (g.walk.length?`<span>현장 <b>${g.walk.length}</b></span>`:'')
@@ -366,8 +387,8 @@ function addRecent(r, label){
   ul.prepend(li); while(ul.children.length>8) ul.lastChild.remove();
 }
 async function markAttend(r, via){
-  await db.collection(COL).doc(r.id).update({attendedAt:TS(), attendedDate:TODAY, checkedVia:via});
-  r.attendedAt=new Date();
+  await db.collection(COL).doc(r.id).update(new firebase.firestore.FieldPath('att',TODAY), TS(), 'checkedVia', via);
+  r.att={...(r.att||{}), [TODAY]:new Date()};
 }
 async function handleCode(raw, via='QR'){
   const code=String(raw||'').trim(); if(!code) return;
@@ -385,12 +406,15 @@ async function checkIn(r, via, force=false){
     beep(false); showResult('bad','취소된 예약입니다', r, `<button class="btn" id="forceBtn">그래도 출석 처리</button>`);
     $('#forceBtn').onclick=()=>checkIn(r,via,true); addRecent(r,'취소 예약'); return;
   }
-  if(isAtt(r)){   // 중복 태그: 기록은 그대로 두고 안내만
-    beep(false); showResult('warn', attDay(r)===TODAY ? '이미 처리된 분입니다' : `이미 처리된 분입니다 (${fmtDate(attDay(r))} 방문)`, r); addRecent(r,'중복'); scanIn.focus(); return;
+  if(attOn(r,TODAY)){   // 오늘 이미 찍은 QR: 기록은 그대로 두고 안내만 (다른 날 다녀간 건 상관없이 오늘 출석 처리)
+    beep(false); showResult('warn','이미 처리된 분입니다', r); addRecent(r,'중복'); scanIn.focus(); return;
   }
   try{ await markAttend(r, via); }catch(e){ beep(false); showResult('bad','저장 실패: '+e.message, r); return; }
   beep(true);
-  if(r.date!==TODAY){ showResult('other',`다른 날짜 예약 · 출석 완료`, r); addRecent(r,'다른 날짜 · 출석'); }
+  if(r.date!==TODAY){
+    const tp=placeOfDate(TODAY), diffPlace = r.place && tp && r.place!==tp;
+    showResult('other', diffPlace ? `${r.place} 설명회 예약 · 출석 완료` : `다른 날짜 예약 · 출석 완료`, r);
+    addRecent(r, diffPlace ? `${r.place} 예약 · 출석` : '다른 날짜 · 출석'); }
   else { showResult('ok','출석 완료', r); addRecent(r,'출석'); }
   renderCounter(); scanIn.focus();
 }
@@ -441,15 +465,14 @@ function doFind(){
   if(!q){ ul.innerHTML=''; ul.classList.remove('open'); return; }
   const d=digits(q), nm=q.replace(/[^가-힣a-zA-Z]/g,'');
   const pm = r => { const p=digits(r.phone); if(d.length<4) return false;
-    if(d.length>=10 && !q.includes('*')) return p===d;
     return p.endsWith(d.slice(-4)) && (d.length<7 || p.startsWith(d.slice(0,3))); };
   let rs=ALL.filter(r=> pm(r) || (nm.length>=1 && (r.name||'').includes(nm)));
   rs.sort((a,b)=>(a.date===TODAY?0:1)-(b.date===TODAY?0:1) || (a.date+a.time).localeCompare(b.date+b.time));
   ul.classList.add('open');
   ul.innerHTML = rs.length ? rs.slice(0,20).map(r=>{
-    const st = r.cancelled?'<span class="badge b-x">취소</span>' : isAtt(r)?'<span class="badge b-ok">처리됨</span>' : '';
+    const st = r.cancelled?'<span class="badge b-x">취소</span>' : attOn(r,TODAY)?'<span class="badge b-ok">처리됨</span>' : '';
     return `<li><span><b>${esc(r.name)}</b> ${esc(maskPhone(r.phone))} · ${ppl(r)}명<br><span class="muted">${esc(r.walkIn?'현장등록':r.sessionLabel||'')}</span> ${st}</span>
-      <button class="btn sm" data-id="${r.id}">${isAtt(r)?'확인':'출석'}</button></li>`; }).join('') : '<li class="muted">찾는 예약이 없습니다</li>';
+      <button class="btn sm" data-id="${r.id}">${attOn(r,TODAY)?'확인':'출석'}</button></li>`; }).join('') : '<li class="muted">찾는 예약이 없습니다</li>';
   ul.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{ const r=ALL.find(x=>x.id===b.dataset.id); await checkIn(r,'수동'); $('#findQ').value=''; ul.innerHTML=''; ul.classList.remove('open'); });
 }
 let findT=null;
@@ -486,7 +509,7 @@ function renderStat(){
   const slots=slotsOf(selDate);
   let h=`<tr><th>설명회 일시</th><th>신청</th><th>신청 인원</th><th>출석</th><th>출석 인원</th><th>미출석</th><th>출석률</th></tr>`;
   slots.forEach(s=>{
-    const a=g.live.filter(r=>slotKey(r)===s.key), t=a.filter(r=>attDay(r)===selDate), ab=a.filter(r=>!isAtt(r));
+    const a=g.live.filter(r=>slotKey(r)===s.key), t=a.filter(r=>attOn(r,selDate)), ab=a.filter(r=>!attOn(r,selDate));
     h+=`<tr><td class="l">${esc(s.label)}</td><td>${a.length}</td><td>${sum(a)}</td><td><b>${t.length}</b></td><td>${sum(t)}</td><td>${ab.length}</td><td>${a.length?Math.round(t.length/a.length*100):0}%</td></tr>`;
   });
   if(g.other.length) h+=`<tr class="other"><td class="l">다른 날짜 예약 방문</td><td>-</td><td>-</td><td><b>${g.other.length}</b></td><td>${sum(g.other)}</td><td>-</td><td>-</td></tr>`;
@@ -498,7 +521,7 @@ function renderStat(){
   const colOf = r => r.walkIn ? '현장' : r.date!==selDate ? '다른 날짜' : shortL(r);
   const cols=[...slots.map(s=>s.short), ...(g.other.length?['다른 날짜']:[]), ...(g.walk.length?['현장']:[])];
   const bins=new Map();
-  vis.forEach(r=>{ const d=tsDate(r.attendedAt); const k=`${pad(d.getHours())}:${pad(Math.floor(d.getMinutes()/10)*10)}`; if(!bins.has(k)) bins.set(k,{}); const b=bins.get(k); const c=colOf(r); b[c]=(b[c]||0)+1; });
+  vis.forEach(r=>{ const d=attOn(r,selDate); const k=`${pad(d.getHours())}:${pad(Math.floor(d.getMinutes()/10)*10)}`; if(!bins.has(k)) bins.set(k,{}); const b=bins.get(k); const c=colOf(r); b[c]=(b[c]||0)+1; });
   const keys=[...bins.keys()].sort(); const max=Math.max(1,...keys.map(k=>Object.values(bins.get(k)).reduce((a,b)=>a+b,0)));
   $('#arrTbl').innerHTML = keys.length ? `<tr><th>시간대</th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>합계</th><th style="width:40%"></th></tr>`+
     keys.map(k=>{ const b=bins.get(k); const tot=Object.values(b).reduce((a,c)=>a+c,0); const [hh,mm]=k.split(':');
@@ -515,10 +538,10 @@ function listRows(){
   let rs = { all:[...g.live,...g.other,...g.walk], att:[...g.here,...g.other,...g.walk], no:g.absent, other:g.other, walk:g.walk, cxl:g.cxl }[fState] || [];
   const sl=$('#fSlot').value, q=$('#fQ').value.trim();
   if(sl) rs=rs.filter(r=>slotKey(r)===sl);
-  if(q){ const d=digits(q); rs=rs.filter(r=>(r.name||'').includes(q) || (d.length>=4 && digits(r.phone).endsWith(d))); }
+  if(q){ const d=digits(q); rs=rs.filter(r=>(r.name||'').includes(q) || (d.length>=4 && digits(r.phone).endsWith(d.slice(-4)))); }
   const cmp={
     slot:(a,b)=>((a.date!==selDate||a.walkIn)?1:0)-((b.date!==selDate||b.walkIn)?1:0) || (a.time||'99').localeCompare(b.time||'99') || (a.name||'').localeCompare(b.name||'','ko'),
-    att:(a,b)=>(tsDate(a.attendedAt)||8e15)-(tsDate(b.attendedAt)||8e15),
+    att:(a,b)=>(attOn(a,selDate)||8e15)-(attOn(b,selDate)||8e15),
     name:(a,b)=>(a.name||'').localeCompare(b.name||'','ko')
   }[$('#fSort').value] || (()=>0);
   return rs.sort(cmp);
@@ -528,28 +551,28 @@ function renderList(){
   const rs=listRows();
   const canEdit = isSessionDay() && selDate===TODAY;
   $('#listTbl').innerHTML=`<tr><th>#</th><th>설명회 일시</th><th>이름</th><th>연락처</th><th>인원</th><th>상태</th><th>출석 시간</th><th></th></tr>`+
-   rs.map((r,i)=>{ const a=tsDate(r.attendedAt), ad=attDay(r);
+   rs.map((r,i)=>{ const a=attOn(r,selDate);
      const other = !r.walkIn && r.date!==selDate;
+     const elsewhere = attDays(r).filter(d=>d!==selDate);
      const st = r.cancelled?'<span class="badge b-x">취소</span>'
        : r.walkIn?'<span class="badge b-w">현장</span>'
        : other?'<span class="badge b-o">다른 날짜 예약</span>'
-       : !a?'<span class="badge b-no">미출석</span>'
-       : ad!==selDate?`<span class="badge b-no">${fmtDate(ad)} 방문</span>`
-       : '<span class="badge b-ok">출석</span>';
-     const cls = r.cancelled?'cxl':r.walkIn?'walk':other?'other':(a&&ad===selDate)?'att':'';
+       : a?'<span class="badge b-ok">출석</span>'
+       : `<span class="badge b-no">미출석${elsewhere.length?` (${elsewhere.map(fmtDate).join(', ')} 방문)`:''}</span>`;
+     const cls = r.cancelled?'cxl':r.walkIn?'walk':other?'other':a?'att':'';
      return `<tr class="${cls}"><td>${i+1}</td><td class="l">${esc(r.sessionLabel||'')}</td><td><b>${esc(r.name)}</b></td><td>${esc(maskPhone(r.phone))}</td><td>${ppl(r)}</td><td>${st}</td><td>${a?hms(a):''}</td>
      <td>${!canEdit?'':a?`<button class="btn sm gray" data-un="${r.id}">출석 취소</button>`:r.cancelled?'':`<button class="btn sm" data-at="${r.id}">출석</button>`}</td></tr>`; }).join('');
-  $('#listTbl').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.at).update({attendedAt:TS(),attendedDate:TODAY,checkedVia:'수동'}));
-  $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name}님 출석을 취소할까요?`)) db.collection(COL).doc(r.id).update({attendedAt:null,attendedDate:firebase.firestore.FieldValue.delete(),checkedVia:firebase.firestore.FieldValue.delete()}); });
+  $('#listTbl').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.at).update(new firebase.firestore.FieldPath('att',TODAY), TS(), 'checkedVia','수동'));
+  $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name}님 출석을 취소할까요?`)) db.collection(COL).doc(r.id).update(new firebase.firestore.FieldPath('att',TODAY), firebase.firestore.FieldValue.delete()); });
 }
 
 /* 현장 등록 */
 $('#wBtn').onclick=async()=>{
   if(!isSessionDay()){ toast('출석 체크는 설명회 당일에만 할 수 있습니다'); return; }
   const name=$('#wName').value.trim(); if(!name){ toast('이름을 입력해 주세요'); return; }
-  const rec={ walkIn:true, name, phone:fmtPhone($('#wPhone').value), people:Number($('#wPeople').value)||1,
+  const rec={ walkIn:true, place:placeOfDate(TODAY), name, phone:maskPhone($('#wPhone').value), people:Number($('#wPeople').value)||1,
     date:TODAY, time:'', sessionLabel:'현장등록', reservedAt:'', resNo:'', qr:'', cancelled:false };
-  try{ await db.collection(COL).doc('w_'+Date.now()).set({...rec, attendedAt:TS(), attendedDate:TODAY, checkedVia:'현장', createdAt:TS()}); }
+  try{ await db.collection(COL).doc('w_'+Date.now()).set({...rec, att:{[TODAY]:TS()}, checkedVia:'현장', createdAt:TS()}); }
   catch(e){ toast('저장 실패: '+e.message); return; }
   beep(true); showResult('ok','현장 등록 완료', rec); addRecent(rec,'출석');
   $('#wName').value=''; $('#wPhone').value=''; $('#wPeople').value=1; scanIn.focus();
@@ -560,12 +583,12 @@ $('#wBtn').onclick=async()=>{
 $('#xlsBtn').onclick=()=>{
   if(!selDate) return;
   const g=groupOf(selDate);
-  const rows=[...g.res,...g.other,...g.walk].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||(a.reservedAt||'').localeCompare(b.reservedAt||'')).map(r=>{ const a=tsDate(r.attendedAt); return {
+  const rows=[...g.res,...g.other,...g.walk].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||(a.reservedAt||'').localeCompare(b.reservedAt||'')).map(r=>{ const a=attOn(r,selDate); const el=attDays(r).filter(d=>d!==selDate); return {
     '설명회 일시':r.sessionLabel||'', '이름':r.name, '연락처':r.phone, '인원':ppl(r), '예약 일시':r.reservedAt||'', '예약번호':r.resNo||'',
-    '구분':r.walkIn?'현장등록':'예약', '상태':r.cancelled?'취소':!a?'미출석':(!r.walkIn&&r.date!==selDate)?'다른 날짜 예약 방문':attDay(r)!==selDate?`${fmtDate(attDay(r))} 방문`:'출석', '출석일':a?fmtDate(attDay(r)):'', '출석 시간':a?hms(a):'', '처리 방법':r.checkedVia||'' }; });
+    '구분':r.walkIn?'현장등록':'예약', '상태':r.cancelled?'취소':(!r.walkIn&&r.date!==selDate)?'다른 날짜 예약 방문':a?'출석':'미출석', '다른 날 방문':el.map(fmtDate).join(', '), '출석 시간':a?hms(a):'', '처리 방법':r.checkedVia||'' }; });
   const ws=XLSX.utils.json_to_sheet(rows); ws['!cols']=[24,10,15,6,18,10,9,16,10,10,8].map(w=>({wch:w}));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'출석 명단');
-  XLSX.writeFile(wb,`${stamp()}_설명회 출석 명단_${selDate.slice(5).replace('-','')}.xlsx`);
+  XLSX.writeFile(wb,`${stamp()}_${placeOfDate(selDate)||''}설명회 출석 명단_${selDate.slice(5).replace('-','')}.xlsx`);
 };
 
 /* ───────── 업로드 ───────── */
@@ -588,9 +611,18 @@ fileIn.onchange=()=>{ if(fileIn.files[0]) readFile(fileIn.files[0]); fileIn.valu
 
 const COLS={ resNo:/예약번호/, name:/^이름$|성명|예약자/, phone:/연락처|휴대폰|전화/, round:/^회차$/, session:/설명회\s*일시/, reservedAt:/예약날짜|예약\s*일시|신청\s*일시/, people:/^인원$/, cancel:/취소여부/, cancelAt:/취소시간/, qr:/^QR$/i, academy:/^학원$/, marketing:/마케팅/ };
 let PARSED=[];
+// ▼ 장소별 설명회 날짜 (다른 날짜가 들어오면 업로드 때 경고)
+const PLACE_DATES = {
+  '이천': ['2026-12-12','2026-12-19','2026-12-26'],
+  '서울': ['2026-12-16']
+};
+let DATE_WARN='';
+const curPlace = () => (document.querySelector('input[name=place]:checked')||{}).value || '';
+document.querySelectorAll('input[name=place]').forEach(x=>x.onchange=()=>{ if(PARSED.length){ PARSED.forEach(r=>r.place=curPlace()); showPreview($('#pvTitle').dataset.f||'', 0); } });
 function readFile(f){
+  if(!curPlace()){ alert('설명회 장소(이천/서울)를 먼저 골라 주세요.'); return; }
   const rd=new FileReader();
-  rd.onload=e=>{
+  rd.onload=async e=>{
     const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
     const ws=wb.Sheets[wb.SheetNames[0]];
     const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
@@ -614,7 +646,7 @@ function readFile(f){
       const cxAt=String(val(r,'cancelAt')).trim();
       PARSED.push({
         id: resNo ? 'r_'+resNo : `x_${se.date}_${se.time.replace(':','')}_${phone.slice(-8)}`,
-        resNo, name, phone:fmtPhone(phone), round:String(val(r,'round')).trim(),
+        resNo, name, place:curPlace(), phone:maskPhone(phone), _full:phone, round:String(val(r,'round')).trim(),
         sessionLabel:String(val(r,'session')).trim(), date:se.date, time:se.time,
         reservedAt: ra.date ? `${ra.date} ${ra.time}`.trim() : String(val(r,'reservedAt')).trim(),
         people:Number(val(r,'people'))||1, qr:qrToken(val(r,'qr')),
@@ -622,60 +654,93 @@ function readFile(f){
         cancelled: !!cx && !/^(n|-|x)$/i.test(cx), cancelledAt: (cxAt && cxAt!=='-') ? cxAt : '', walkIn:false
       });
     });
+    // 전체 번호는 저장하지 않고, 같은 사람 비교용으로 되돌릴 수 없는 값(해시)만 저장
+    for(const r of PARSED){ r.ph = r._full ? await sha256('begin|'+r._full) : ''; delete r._full; }
     showPreview(f.name, skip);
   };
   rd.readAsArrayBuffer(f);
 }
-const pk = (name,phone) => `${String(name).replace(/\s/g,'')}|${digits(phone).slice(-8)}`;
+const pk = r => `${r.place||''}|${String(r.name).replace(/\s/g,'')}|${r.ph || digits(maskPhone(r.phone))}`;
 let PLAN=null;
 function showPreview(fname, skip){
   // 파일 안 같은 사람(이름+연락처)은 예약 일시가 가장 늦은 것 하나만
   const inFile=new Map(); let dupIn=0;
-  PARSED.forEach(r=>{ const k=pk(r.name,r.phone); const o=inFile.get(k); if(o){ dupIn++; if((r.reservedAt||'')>=(o.reservedAt||'')) inFile.set(k,r); } else inFile.set(k,r); });
-  const ex=new Map(); ALL.filter(r=>!r.walkIn).forEach(r=>ex.set(pk(r.name,r.phone),r));
-  PLAN={add:[],move:[],same:[]};
+  PARSED.forEach(r=>{ const k=pk(r); const o=inFile.get(k); if(o){ dupIn++; if((r.reservedAt||'')>=(o.reservedAt||'')) inFile.set(k,r); } else inFile.set(k,r); });
+  // 비교 범위: 고른 장소의 예약끼리만 (이천·서울 따로 관리). 파일에 없어서 취소하는 건 파일에 든 날짜만
+  const place=curPlace();
+  const scope=new Set(PARSED.map(r=>r.date));
+  const ex=new Map();
+  ALL.filter(r=>!r.walkIn && (r.place||'')===place).forEach(r=>{ const k=pk(r); const o=ex.get(k); if(!o || (o.cancelled && !r.cancelled)) ex.set(k,r); });
+  PLAN={add:[],move:[],same:[],cancel:[],restore:[],gone:[],keep:[]};
   inFile.forEach((r,k)=>{
     const o=ex.get(k);
-    if(!o) PLAN.add.push(r);
-    else if(o.date===r.date && o.time===r.time) PLAN.same.push({r,o});
-    else PLAN.move.push({r,o});
+    if(!o){ if(!r.cancelled) PLAN.add.push(r); return; }
+    const sameSess = o.date===r.date && o.time===r.time;
+    if(r.cancelled){ if(o.cancelled) PLAN.same.push({r,o}); else PLAN.cancel.push({r,o}); return; }
+    if(!sameSess) PLAN.move.push({r,o});
+    else if(o.cancelled) PLAN.restore.push({r,o});
+    else PLAN.same.push({r,o});
   });
-  const sum=a=>a.reduce((s,x)=>s+((x.r||x).people||1),0);
+  // 파일에 없는 기존 예약 → 취소 (이미 출석한 분은 유지)
+  ALL.filter(r=>!r.walkIn && !r.cancelled && (r.place||'')===place && scope.has(r.date) && !inFile.has(pk(r)))
+     .forEach(r=> (isAtt(r)?PLAN.keep:PLAN.gone).push(r));
+  const nCx=PLAN.cancel.length+PLAN.gone.length;
   $('#pv').style.display='';
-  $('#pvTitle').textContent=fname;
+  $('#pvTitle').textContent=`${place} 설명회 · ${fname}`; $('#pvTitle').dataset.f=fname;
   $('#pvSum').innerHTML=`
     <div class="stat"><div class="k">새로 추가</div><div class="v" style="color:var(--ok)">${PLAN.add.length}<small>명</small></div></div>
     <div class="stat"><div class="k">설명회 일시 변경</div><div class="v" style="color:#b45309">${PLAN.move.length}<small>명</small></div></div>
+    <div class="stat"><div class="k">취소 처리</div><div class="v" style="color:var(--bad)">${nCx}<small>명</small></div></div>
+    ${PLAN.restore.length?`<div class="stat"><div class="k">취소 → 다시 예약</div><div class="v">${PLAN.restore.length}<small>명</small></div></div>`:''}
     <div class="stat"><div class="k">동일 (건너뜀)</div><div class="v" style="color:var(--sub)">${PLAN.same.length}<small>명</small></div></div>
     <div class="stat"><div class="k">파일 전체</div><div class="v">${PARSED.length}<small>건</small></div></div>`;
-  const row=(r,extra='')=>`<tr><td>${esc(r.name)}</td><td>${esc(r.phone)}</td>${extra}<td>${r.people||1}</td><td>${esc(r.reservedAt||'')}</td><td>${esc(r.resNo||'')}</td></tr>`;
+  const tbl=(title,head,rows)=> rows.length ? `<h3 style="margin-top:12px">${title} ${rows.length}명</h3><div class="tblwrap" style="max-height:240px"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>` : '';
   let h='';
+  // 날짜 확인
+  const okDates=PLACE_DATES[place]||[];
+  const cnt={}; PARSED.forEach(r=>cnt[r.date]=(cnt[r.date]||0)+1);
+  const bad=Object.keys(cnt).filter(d=>!okDates.includes(d)).sort();
+  DATE_WARN='';
+  if(bad.length){
+    const otherPlace=Object.keys(PLACE_DATES).find(p=>p!==place && bad.every(d=>PLACE_DATES[p].includes(d)));
+    DATE_WARN=`${place} 설명회 날짜(${okDates.map(fmtDate).join(', ')})가 아닌 예약이 있습니다: ${bad.map(d=>`${fmtDate(d)} ${cnt[d]}건`).join(', ')}`
+      + (otherPlace?` — ${otherPlace} 설명회 날짜입니다. 장소를 잘못 고르셨는지 확인해 주세요.`:'');
+    h+=`<div style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:10px 12px;font-weight:600;margin-bottom:8px">⚠ ${esc(DATE_WARN)}</div>`;
+  }
   if(dupIn||skip) h+=`<p class="muted">${dupIn?`파일 안에 같은 이름·연락처가 ${dupIn}건 더 있어 예약 일시가 가장 늦은 것만 반영합니다. `:''}${skip?`설명회 일시를 읽지 못한 ${skip}건은 제외했습니다.`:''}</p>`;
-  if(PLAN.move.length) h+=`<h3 style="margin-top:12px">설명회 일시 변경 ${PLAN.move.length}명</h3><div class="tblwrap" style="max-height:260px"><table><tr><th>이름</th><th>연락처</th><th>기존</th><th>변경</th><th>인원</th><th>예약 일시</th><th>예약번호</th></tr>`+
-     PLAN.move.map(({r,o})=>row(r,`<td>${esc(o.sessionLabel)}${o.attendedAt?' <span class="badge b-ok">출석</span>':''}</td><td><b>${esc(r.sessionLabel)}</b></td>`)).join('')+`</table></div>`;
-  if(PLAN.add.length) h+=`<h3 style="margin-top:12px">새로 추가 ${PLAN.add.length}명</h3><div class="tblwrap" style="max-height:260px"><table><tr><th>이름</th><th>연락처</th><th>설명회 일시</th><th>인원</th><th>예약 일시</th><th>예약번호</th></tr>`+
-     PLAN.add.map(r=>row(r,`<td>${esc(r.sessionLabel)}</td>`)).join('')+`</table></div>`;
-  if(!PLAN.add.length && !PLAN.move.length) h+=`<p><b>바뀐 내용이 없습니다.</b></p>`;
+  h+=tbl('설명회 일시 변경',['이름','연락처','기존','변경','인원'], PLAN.move.map(({r,o})=>`<tr><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(o.sessionLabel)}${isAtt(o)?' <span class="badge b-ok">출석</span>':''}</td><td><b>${esc(r.sessionLabel)}</b></td><td>${r.people}</td></tr>`));
+  h+=tbl('취소 처리',['이름','연락처','설명회 일시','사유'], [
+     ...PLAN.cancel.map(({r,o})=>`<tr><td>${esc(o.name)}</td><td>${esc(o.phone)}</td><td>${esc(o.sessionLabel)}</td><td>DSA 취소</td></tr>`),
+     ...PLAN.gone.map(o=>`<tr><td>${esc(o.name)}</td><td>${esc(o.phone)}</td><td>${esc(o.sessionLabel)}</td><td>파일에 없음</td></tr>`)]);
+  h+=tbl('취소 → 다시 예약',['이름','연락처','설명회 일시'], PLAN.restore.map(({r})=>`<tr><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.sessionLabel)}</td></tr>`));
+  h+=tbl('새로 추가',['이름','연락처','설명회 일시','인원'], PLAN.add.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.sessionLabel)}</td><td>${r.people}</td></tr>`));
+  if(PLAN.keep.length) h+=`<p class="muted" style="margin-top:10px">파일에 없지만 이미 출석한 ${PLAN.keep.length}명(${PLAN.keep.map(r=>esc(r.name)).join(', ')})은 취소하지 않고 그대로 둡니다.</p>`;
+  const changes=PLAN.add.length+PLAN.move.length+nCx+PLAN.restore.length;
+  if(!changes) h+=`<p><b>바뀐 내용이 없습니다.</b></p>`;
   $('#pvDetail').innerHTML=h;
-  $('#saveBtn').disabled = !PLAN.add.length && !PLAN.move.length;
+  $('#saveBtn').disabled = !changes;
   $('#saveMsg').textContent='';
 }
 $('#saveBtn').onclick=async()=>{
   if(!PLAN) return;
+  if(DATE_WARN && !confirm(DATE_WARN+'\n\n그래도 저장할까요?')) return;
   const btn=$('#saveBtn'); btn.disabled=true; $('#saveMsg').textContent='저장 중…';
   try{
     const ops=[];
     PLAN.add.forEach(r=>{ const {id,...d}=r; let docId=id; if(ALL.some(x=>x.id===docId)) docId=id+'_'+Date.now();
-      ops.push({id:docId, data:{...d, phoneKey:digits(d.phone).slice(-8), attendedAt:null, uploadedAt:TS()}}); });
+      ops.push({id:docId, data:{...d, uploadedAt:TS()}}); });
     PLAN.move.forEach(({r,o})=>ops.push({id:o.id, data:{
       round:r.round, sessionLabel:r.sessionLabel, date:r.date, time:r.time,
-      reservedAt:r.reservedAt, resNo:r.resNo, qr:r.qr, people:r.people, cancelled:r.cancelled, cancelledAt:r.cancelledAt,
+      reservedAt:r.reservedAt, resNo:r.resNo, qr:r.qr, people:r.people, cancelled:false, cancelledAt:'',
       prevSession:o.sessionLabel||'', uploadedAt:TS() }}));
+    PLAN.cancel.forEach(({r,o})=>ops.push({id:o.id, data:{cancelled:true, cancelledAt:r.cancelledAt||'DSA 취소', uploadedAt:TS()}}));
+    PLAN.gone.forEach(o=>ops.push({id:o.id, data:{cancelled:true, cancelledAt:'파일에 없음', uploadedAt:TS()}}));
+    PLAN.restore.forEach(({r,o})=>ops.push({id:o.id, data:{cancelled:false, cancelledAt:'', qr:r.qr, resNo:r.resNo, people:r.people, reservedAt:r.reservedAt, uploadedAt:TS()}}));
     for(let i=0;i<ops.length;i+=400){
       const b=db.batch(); ops.slice(i,i+400).forEach(o=>b.set(db.collection(COL).doc(o.id),o.data,{merge:true}));
       await b.commit(); $('#saveMsg').textContent=`저장 중… ${Math.min(i+400,ops.length)}/${ops.length}`;
     }
-    $('#saveMsg').textContent=`저장 완료 — 추가 ${PLAN.add.length}명, 일시 변경 ${PLAN.move.length}명, 건너뜀 ${PLAN.same.length}명`;
+    $('#saveMsg').textContent=`저장 완료 — 추가 ${PLAN.add.length}명, 일시 변경 ${PLAN.move.length}명, 취소 ${PLAN.cancel.length+PLAN.gone.length}명${PLAN.restore.length?`, 다시 예약 ${PLAN.restore.length}명`:''}, 건너뜀 ${PLAN.same.length}명`;
     toast('저장 완료'); PLAN=null;
   }catch(e){ $('#saveMsg').textContent='저장 실패: '+e.message; btn.disabled=false; }
 };
