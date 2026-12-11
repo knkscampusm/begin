@@ -16,7 +16,7 @@ header h1{font-size:17px;margin:0;font-weight:700}
 .tabs{display:flex;gap:4px;margin-left:auto}
 .tabs button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:14px;cursor:pointer}
 .tabs button.on{background:#fff;color:var(--pd);font-weight:700}
-main{max-width:1100px;margin:0 auto;padding:14px}
+main{max-width:1280px;margin:0 auto;padding:14px}
 .panel{display:none}.panel.on{display:block}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -27,31 +27,52 @@ button.btn.sm{padding:4px 9px;font-size:13px}
 button.btn.gray{background:#fff;color:var(--sub);border-color:#cfd5db}
 button.btn:disabled{opacity:.5;cursor:default}
 .muted{color:var(--sub);font-size:13px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 12px;cursor:pointer;font-size:13px}
 .chip.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
 /* 스캔 */
-.scanwrap{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:12px;height:calc(100vh - 210px);min-height:420px}
-.scanwrap .col{display:flex;flex-direction:column;gap:12px;min-height:0}
-.scanwrap .col>.card{margin:0}
-.scanwrap .grow{flex:1;min-height:0}
-.scanwrap .card.grow{display:flex;flex-direction:column}
-.scanwrap .card.grow .found{flex:1;overflow:auto}
-.mini{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 18px}
-.mini b{color:var(--tx)}
-.recentbox{height:190px;display:flex;flex-direction:column}
-.recentbox .recent{flex:1;overflow:auto}
-@media(max-width:760px){.scanwrap{grid-template-columns:1fr;height:auto}.scanwrap .grow{min-height:240px}}
-.result{border-radius:12px;padding:18px;color:#fff;overflow:auto;display:flex;flex-direction:column;justify-content:center}
-.result.idle{background:#fff;color:var(--sub);border:2px dashed var(--line);text-align:center}
-.result.ok{background:var(--ok)}.result.other{background:#2563eb}.result.warn{background:var(--warn)}.result.bad{background:var(--bad)}
-.result .st{font-size:15px;font-weight:700;opacity:.95}
-.result .nm{font-size:34px;font-weight:800;margin:6px 0 10px}
-.result .slot{font-size:22px;font-weight:700;background:rgba(255,255,255,.2);border-radius:8px;padding:8px 12px;display:inline-block}
-.result dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:15px}
-.result dt{opacity:.85}.result dd{margin:0;font-weight:600}
-.result .btn{background:#fff;color:var(--tx);border-color:#fff;margin-top:12px;align-self:flex-start}
-.counter{font-size:15px}.counter b{font-size:22px;color:var(--pd)}
+/* QR 화면 */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
+.mini span{background:#fff;border:1px solid var(--line);border-radius:16px;padding:5px 11px;font-size:13px;color:var(--sub)}
+.mini b{color:var(--tx);font-size:14px}
+.mini span.tot{border-color:#b9e6e5;color:var(--pd)}.mini span.tot b{color:var(--pd)}
+.inputs{display:grid;grid-template-columns:3fr 2fr;gap:12px}
+.field{position:relative;display:flex;align-items:center;background:#fff;border:1px solid #d5dbe0;border-radius:10px;height:52px;padding:0 6px 0 16px;cursor:text}
+.field:focus-within{border-color:var(--p)}
+.field .fl{font-size:12px;font-weight:600;color:#475569;background:#f1f5f9;border-radius:6px;padding:3px 8px;margin-right:12px;flex:none}
+.field input{border:0;outline:0;flex:1;font-size:16px;height:100%;background:transparent;padding:0;min-width:0}
+.found{display:none;position:absolute;left:-2px;right:-2px;top:54px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);max-height:360px;overflow:auto;z-index:20;padding:4px 14px;margin:0}
+.found.open{display:block}
+.found li{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.found li:last-child{border-bottom:0}
+.imewarn{margin-top:8px;color:var(--bad);font-weight:600}
+.stage{display:grid;grid-template-columns:1fr 280px;gap:12px;margin-top:12px;height:280px}
+.result{border-radius:12px;padding:24px 28px;color:var(--tx);background:#fff;border:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.result.idle{color:#9aa5b1}
+.idlemsg{font-size:18px}
+.result.ok{background:#f3fbf6;border-color:#cdeedb}
+.result.other{background:#f3f7ff;border-color:#d3e1fb}
+.result.warn{background:#fffaf0;border-color:#f6e2b8}
+.result.bad{background:#fdf4f4;border-color:#f3d0d0}
+.result .st{font-size:15px;font-weight:600;border-radius:20px;padding:4px 14px;background:#eef2f5;color:#475569}
+.result.ok .st{background:#dcfce7;color:#15803d}
+.result.other .st{background:#dbeafe;color:#1d4ed8}
+.result.warn .st{background:#fef3c7;color:#b45309}
+.result.bad .st{background:#fee2e2;color:#b91c1c}
+.result .nm{font-size:40px;font-weight:700;margin:12px 0 8px;line-height:1.2}
+.result .nm span{font-size:20px;font-weight:500;color:var(--sub)}
+.result .slot{font-size:22px;font-weight:600;color:#334155}
+.result .ph{font-size:17px;margin-top:6px;color:var(--sub)}
+.result .btn{margin-top:16px}
+.recentbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;min-height:0}
+.rh{font-weight:700;margin-bottom:6px}
+.recent{padding:0;margin:0;flex:1;overflow:auto}
+.recent li{list-style:none;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.recent li .dot{width:9px;height:9px;border-radius:50%;margin-top:4px;flex:none;background:#cbd5e1}
+.recent li .dot.ok{background:var(--ok)}.recent li .dot.other{background:#2563eb}.recent li .dot.warn{background:var(--warn)}.recent li .dot.bad{background:var(--bad)}
+.recent li .rs{color:var(--sub);font-size:12px}
+@media(max-width:900px){.inputs,.stage{grid-template-columns:1fr}.stage{height:auto}.result{min-height:300px}.recentbox{height:220px}}
 /* 표 */
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
@@ -73,10 +94,6 @@ h3{margin:0 0 10px;font-size:15px}
 .drop{border:2px dashed #b9c3cc;border-radius:10px;padding:26px;text-align:center;color:var(--sub);cursor:pointer;background:#fff}
 .drop.over{border-color:var(--p);background:#e8f8f7}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:99;font-size:14px}
-.recent li{padding:4px 0;border-bottom:1px solid var(--line);list-style:none}
-.recent{padding:0;margin:0}
-.found li{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
-.found{padding:0;margin:8px 0 0}
 #conn{font-size:12px;opacity:.9}
 </style>
 </head>
@@ -93,33 +110,29 @@ h3{margin:0 0 10px;font-size:15px}
 <main>
 <!-- ───────── QR 출석 ───────── -->
 <section class="panel on" id="p-scan">
-  <div class="card row" style="justify-content:space-between">
-    <div class="row"><div class="chips" id="scanDates"></div></div>
-    <div class="counter" id="scanCounter"></div>
+  <div class="topbar">
+    <div class="chips" id="scanDates"></div>
+    <div class="mini" id="mini"></div>
   </div>
-  <div class="scanwrap">
-    <div class="col">
-      <div class="card">
-        <h3>QR 리더기 입력</h3>
-        <input type="text" id="scanInput" autocomplete="off" placeholder="여기를 누른 뒤 QR을 찍으세요" style="width:100%;font-size:17px;padding:12px">
-        <div id="imeWarn" class="muted" style="display:none;color:var(--bad);margin-top:6px">한글로 입력되었습니다. 한/영 키를 눌러 영문으로 바꾼 뒤 다시 찍어 주세요.</div>
-        <div class="muted" style="margin-top:6px">입력칸에 커서가 있어야 인식됩니다. 예약번호 6자리를 치면 바로 조회됩니다.</div>
-      </div>
-      <div class="card grow">
-        <h3>이름·연락처로 찾기</h3>
-        <input type="text" id="findQ" autocomplete="off" placeholder="이름 또는 연락처 뒤 4자리" style="width:100%;font-size:17px;padding:12px">
-        <ul class="found" id="found"></ul>
-      </div>
-    </div>
-    <div class="col">
-      <div class="result idle grow" id="result"><div style="font-size:16px">QR을 찍으면 예약 정보가 여기에 나옵니다</div></div>
-      <div class="card recentbox">
-        <h3>최근 처리</h3>
-        <ul class="recent" id="recent"><li class="muted">아직 없습니다</li></ul>
-      </div>
+  <div class="inputs">
+    <label class="field">
+      <span class="fl">QR</span>
+      <input type="text" id="scanInput" autocomplete="off" placeholder="여기를 누르고 QR을 찍어 주세요">
+    </label>
+    <div class="field findwrap">
+      <span class="fl">검색</span>
+      <input type="text" id="findQ" autocomplete="off" placeholder="이름 또는 연락처 뒤 4자리">
+      <ul class="found" id="found"></ul>
     </div>
   </div>
-  <div class="mini" id="mini"></div>
+  <div id="imeWarn" class="imewarn" style="display:none">한글로 입력되었습니다. 한/영 키를 눌러 영문으로 바꾼 뒤 다시 찍어 주세요.</div>
+  <div class="stage">
+    <div class="result idle" id="result"><div class="idlemsg">QR을 찍어 주세요</div></div>
+    <aside class="recentbox">
+      <div class="rh">최근 처리</div>
+      <ul class="recent" id="recent"><li class="muted">아직 없습니다</li></ul>
+    </aside>
+  </div>
 </section>
 
 <!-- ───────── 현황 ───────── -->
@@ -308,13 +321,12 @@ function renderAll(){
 /* ───────── QR 출석 (항상 오늘) ───────── */
 function renderCounter(){
   const g=groupOf(TODAY);
-  const slots=slotsOf(TODAY);
-  $('#mini').innerHTML = slots.map(sl=>{ const a=g.live.filter(r=>slotKey(r)===sl.key); const t=a.filter(r=>attDay(r)===TODAY);
-      return `<span>${esc(sl.short)} <b>${t.length}</b>/${a.length}</span>`; }).join('')
-    + `<span>다른 날짜 <b>${g.other.length}</b></span><span>현장 <b>${g.walk.length}</b></span>`
-    + `<span>총 방문 <b>${g.here.length+g.other.length+g.walk.length}</b>건 · <b>${sum([...g.here,...g.other,...g.walk])}</b>명</span>`;
   const vis=[...g.here,...g.other,...g.walk];
-  $('#scanCounter').innerHTML = `오늘 방문 <b>${vis.length}</b>건 · ${sum(vis)}명 <span class="muted">(오늘 예약 ${g.live.length}건 중 ${g.here.length}건 출석${g.other.length?`, 다른 날짜 예약 ${g.other.length}건`:''}${g.walk.length?`, 현장 ${g.walk.length}건`:''})</span>`;
+  $('#mini').innerHTML = slotsOf(TODAY).map(sl=>{ const a=g.live.filter(r=>slotKey(r)===sl.key); const t=a.filter(r=>attDay(r)===TODAY);
+      return `<span>${esc(sl.short)} <b>${t.length}</b>/${a.length}</span>`; }).join('')
+    + (g.other.length?`<span>다른 날짜 <b>${g.other.length}</b></span>`:'')
+    + (g.walk.length?`<span>현장 <b>${g.walk.length}</b></span>`:'')
+    + `<span class="tot">총 방문 <b>${vis.length}</b>건 · <b>${sum(vis)}</b>명</span>`;
 }
 let lastCode='', lastAt=0;
 function beep(ok){
@@ -326,14 +338,15 @@ function showResult(kind, status, r, extra=''){
   const box=$('#result'); box.className='result '+kind;
   if(!r){ box.innerHTML=`<div class="st">${esc(status)}</div>${extra}`; return; }
   box.innerHTML = `<div class="st">${esc(status)}</div>
-    <div class="nm">${esc(r.name)} <span style="font-size:20px;font-weight:600">${ppl(r)}명</span></div>
-    <div><span class="slot">${esc(r.sessionLabel||fmtDate(r.date)+' '+(r.time||''))}</span></div>
-    <dl><dt>연락처</dt><dd>${esc(maskPhone(r.phone))}</dd></dl>${extra}`;
+    <div class="nm">${esc(r.name)} <span>${ppl(r)}명</span></div>
+    <div class="slot">${esc(r.walkIn?'현장등록':r.sessionLabel||fmtDate(r.date)+' '+(r.time||''))}</div>
+    <div class="ph">${esc(maskPhone(r.phone))}</div>${extra}`;
 }
 function addRecent(r, label){
   const ul=$('#recent'); if(ul.querySelector('.muted')) ul.innerHTML='';
   const li=document.createElement('li');
-  li.innerHTML=`${esc(r?r.name:'-')} <span class="muted">${esc(r?r.sessionLabel||'':'')}</span> · ${esc(label)}`;
+  const k = label==='출석'?'ok' : /다른 날짜/.test(label)?'other' : label==='중복'?'warn' : 'bad';
+  li.innerHTML=`<span class="dot ${k}"></span><span><b>${esc(r?r.name:'조회 실패')}</b> ${esc(label)}<br><span class="rs">${esc(r?(r.walkIn?'현장등록':r.sessionLabel||''):'')}</span></span>`;
   ul.prepend(li); while(ul.children.length>8) ul.lastChild.remove();
 }
 async function markAttend(r, via){
@@ -385,22 +398,25 @@ window.addEventListener('load',()=>scanIn.focus());
 /* 이름·연락처로 찾기 */
 function doFind(){
   const q=$('#findQ').value.trim(), ul=$('#found');
-  if(!q){ ul.innerHTML=''; return; }
+  if(!q){ ul.innerHTML=''; ul.classList.remove('open'); return; }
   const d=digits(q), nm=q.replace(/[^가-힣a-zA-Z]/g,'');
   const pm = r => { const p=digits(r.phone); if(d.length<4) return false;
     if(d.length>=10 && !q.includes('*')) return p===d;
     return p.endsWith(d.slice(-4)) && (d.length<7 || p.startsWith(d.slice(0,3))); };
-  let rs=ALL.filter(r=> pm(r) || (nm.length>=2 && (r.name||'').includes(nm)));
+  let rs=ALL.filter(r=> pm(r) || (nm.length>=1 && (r.name||'').includes(nm)));
   rs.sort((a,b)=>(a.date===TODAY?0:1)-(b.date===TODAY?0:1) || (a.date+a.time).localeCompare(b.date+b.time));
+  ul.classList.add('open');
   ul.innerHTML = rs.length ? rs.slice(0,20).map(r=>{
     const st = r.cancelled?'<span class="badge b-x">취소</span>' : isAtt(r)?'<span class="badge b-ok">처리됨</span>' : '';
     return `<li><span><b>${esc(r.name)}</b> ${esc(maskPhone(r.phone))} · ${ppl(r)}명<br><span class="muted">${esc(r.walkIn?'현장등록':r.sessionLabel||'')}</span> ${st}</span>
       <button class="btn sm" data-id="${r.id}">${isAtt(r)?'확인':'출석'}</button></li>`; }).join('') : '<li class="muted">찾는 예약이 없습니다</li>';
-  ul.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{ const r=ALL.find(x=>x.id===b.dataset.id); await checkIn(r,'수동'); $('#findQ').value=''; ul.innerHTML=''; });
+  ul.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{ const r=ALL.find(x=>x.id===b.dataset.id); await checkIn(r,'수동'); $('#findQ').value=''; ul.innerHTML=''; ul.classList.remove('open'); });
 }
 let findT=null;
 $('#findQ').addEventListener('input',()=>{ clearTimeout(findT); findT=setTimeout(doFind,200); });
-$('#findQ').addEventListener('keydown',e=>{ if(e.key==='Enter') doFind(); });
+$('#findQ').addEventListener('keydown',e=>{ if(e.key==='Enter') doFind(); if(e.key==='Escape'){ e.target.value=''; doFind(); scanIn.focus(); } });
+document.addEventListener('click',e=>{ if(!e.target.closest('.findwrap')) $('#found').classList.remove('open'); });
+$('#findQ').addEventListener('focus',()=>{ if($('#findQ').value.trim()) doFind(); });
 
 /* ───────── 현황 ───────── */
 let fState='all';
