@@ -109,7 +109,7 @@ h3{margin:0 0 10px;font-size:15px}
 </head>
 <body>
 <header>
-  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_16:27</span> <span id="conn">연결 중…</span>
+  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_16:31</span> <span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">QR 출석</button>
     <button data-tab="stat">현황</button>
@@ -156,7 +156,8 @@ h3{margin:0 0 10px;font-size:15px}
 <section class="panel" id="p-stat">
   <div class="card row">
     <div class="chips" id="statDates"></div>
-    <button class="btn line sm" id="xlsBtn" style="margin-left:auto">엑셀 다운로드</button>
+    <span class="muted" id="upInfo" style="margin-left:auto"></span>
+    <button class="btn line sm" id="xlsBtn">엑셀 다운로드</button>
   </div>
   <div class="stats" id="stats"></div>
   <div class="card">
@@ -270,9 +271,11 @@ function qrToken(t){
 }
 
 /* ───────── 데이터 ───────── */
-let ALL=[], BY_QR={}, BY_RES={}, loaded=false;
+let META={}, ALL=[], BY_QR={}, BY_RES={}, loaded=false;
 db.collection(COL).onSnapshot({includeMetadataChanges:true}, snap=>{
-  ALL = snap.docs.map(d=>({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
+  const meta = snap.docs.find(d=>d.id==='_meta');
+  META = meta ? meta.data() : {};
+  ALL = snap.docs.filter(d=>d.id!=='_meta').map(d=>({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
   BY_QR={}; BY_RES={};
   ALL.forEach(r=>{ if(r.qr) BY_QR[r.qr]=r; if(r.resNo) BY_RES[String(r.resNo)]=r; });
   loaded=true;
@@ -353,6 +356,9 @@ function renderAll(){
   const tp=placeOfDate(TODAY);
   $('#scanDates').innerHTML=`<span class="chip on">${tp?esc(tp)+' 설명회 · ':''}${fmtDate(TODAY)} 오늘</span>`+(TEST_DATE?' <span class="badge b-x">테스트 모드</span>':'');
   renderDates($('#statDates'));
+  // 마지막 엑셀 업로드 시점 (처음 올린 데이터는 2026-12-11 16:30 기준)
+  const up=Object.assign({'이천':'2026-12-11 16:30','서울':'2026-12-11 16:30'}, (META&&META.uploads)||{});
+  $('#upInfo').innerHTML = '마지막 업로드 · ' + ['이천','서울'].map(p=>`${p} <b>${esc(up[p])}</b> 기준`).join(' · ');
   renderCounter(); renderStat();
 }
 
@@ -720,7 +726,7 @@ function showPreview(fname, skip){
   const changes=PLAN.add.length+PLAN.move.length+nCx+PLAN.restore.length;
   if(!changes) h+=`<p><b>바뀐 내용이 없습니다.</b></p>`;
   $('#pvDetail').innerHTML=h;
-  $('#saveBtn').disabled = !changes;
+  $('#saveBtn').disabled = false; $('#saveBtn').textContent = changes ? '저장' : '업로드 시점만 저장';
   $('#saveMsg').textContent='';
 }
 $('#saveBtn').onclick=async()=>{
@@ -738,6 +744,8 @@ $('#saveBtn').onclick=async()=>{
     PLAN.cancel.forEach(({r,o})=>ops.push({id:o.id, data:{cancelled:true, cancelledAt:r.cancelledAt||'DSA 취소', uploadedAt:TS()}}));
     PLAN.gone.forEach(o=>ops.push({id:o.id, data:{cancelled:true, cancelledAt:'파일에 없음', uploadedAt:TS()}}));
     PLAN.restore.forEach(({r,o})=>ops.push({id:o.id, data:{cancelled:false, cancelledAt:'', qr:r.qr, resNo:r.resNo, people:r.people, reservedAt:r.reservedAt, uploadedAt:TS()}}));
+    const nowD=new Date();
+    ops.push({id:'_meta', data:{uploads:{[curPlace()]:`${ymd(nowD)} ${hm(nowD)}`}}});
     for(let i=0;i<ops.length;i+=400){
       const b=db.batch(); ops.slice(i,i+400).forEach(o=>b.set(db.collection(COL).doc(o.id),o.data,{merge:true}));
       await b.commit(); $('#saveMsg').textContent=`저장 중… ${Math.min(i+400,ops.length)}/${ops.length}`;
