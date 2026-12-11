@@ -213,7 +213,9 @@ const fmtDate = s => { if(!s) return ''; const [y,m,d]=s.split('-').map(Number);
 const digits = s => String(s ?? '').replace(/\D/g,'');
 const fmtPhone = s => { const d=digits(s); if(d.length===11) return d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3'); if(d.length===10) return d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3'); return String(s??''); };
 const tsDate = v => v ? (v.toDate ? v.toDate() : new Date(v)) : null;
-const TODAY = ymd(new Date());
+// ▼ 테스트용 날짜. 실제 운영할 때는 '' 로 비워 두세요.
+const TEST_DATE = '2026-12-12';
+const TODAY = TEST_DATE || ymd(new Date());
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2200); }
 function stamp(){ const d=new Date(); return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
 
@@ -254,7 +256,7 @@ db.collection(COL).onSnapshot({includeMetadataChanges:true}, snap=>{
 
 const ppl = r => Number(r.people)||1;
 const isAtt = r => !!r.attendedAt;
-const attDay = r => r.attendedAt ? ymd(tsDate(r.attendedAt)) : null;
+const attDay = r => r.attendedAt ? (r.attendedDate || ymd(tsDate(r.attendedAt))) : null;
 const maskPhone = p => { const d=digits(p); return d.length>=10 ? `${d.slice(0,3)}-****-${d.slice(-4)}` : (p||''); };
 const shortL = r => (r.sessionLabel||'').replace(/^.*\)\s*/,'') || r.time || '';
 const slotKey = r => `${r.time}|${r.sessionLabel}`;
@@ -298,7 +300,7 @@ function renderDates(el){
 }
 function renderAll(){
   selDate = pickDefaultDate();
-  $('#scanDates').innerHTML=`<span class="chip on">${fmtDate(TODAY)} 오늘</span>`;
+  $('#scanDates').innerHTML=`<span class="chip on">${fmtDate(TODAY)} 오늘</span>`+(TEST_DATE?' <span class="badge b-x">테스트 모드</span>':'');
   renderDates($('#statDates'));
   renderCounter(); renderStat();
 }
@@ -335,7 +337,7 @@ function addRecent(r, label){
   ul.prepend(li); while(ul.children.length>8) ul.lastChild.remove();
 }
 async function markAttend(r, via){
-  await db.collection(COL).doc(r.id).update({attendedAt:TS(), checkedVia:via});
+  await db.collection(COL).doc(r.id).update({attendedAt:TS(), attendedDate:TODAY, checkedVia:via});
   r.attendedAt=new Date();
 }
 async function handleCode(raw, via='QR'){
@@ -485,8 +487,8 @@ function renderList(){
      const cls = r.cancelled?'cxl':r.walkIn?'walk':other?'other':(a&&ad===selDate)?'att':'';
      return `<tr class="${cls}"><td>${i+1}</td><td class="l">${esc(r.sessionLabel||'')}</td><td><b>${esc(r.name)}</b></td><td>${esc(maskPhone(r.phone))}</td><td>${ppl(r)}</td><td>${st}</td><td>${a?hms(a):''}</td>
      <td>${a?`<button class="btn sm gray" data-un="${r.id}">출석 취소</button>`:r.cancelled?'':`<button class="btn sm" data-at="${r.id}">출석</button>`}</td></tr>`; }).join('');
-  $('#listTbl').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.at).update({attendedAt:TS(),checkedVia:'수동'}));
-  $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name}님 출석을 취소할까요?`)) db.collection(COL).doc(r.id).update({attendedAt:null,checkedVia:firebase.firestore.FieldValue.delete()}); });
+  $('#listTbl').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.at).update({attendedAt:TS(),attendedDate:TODAY,checkedVia:'수동'}));
+  $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name}님 출석을 취소할까요?`)) db.collection(COL).doc(r.id).update({attendedAt:null,attendedDate:firebase.firestore.FieldValue.delete(),checkedVia:firebase.firestore.FieldValue.delete()}); });
 }
 
 /* 현장 등록 */
@@ -496,7 +498,7 @@ $('#wBtn').onclick=async()=>{
   await db.collection(COL).doc('w_'+Date.now()).set({
     walkIn:true, name, phone:fmtPhone($('#wPhone').value), people:Number($('#wPeople').value)||1,
     date:TODAY, time:s?s.time:'', sessionLabel:s?s.label:'현장등록',
-    reservedAt:'', resNo:'', qr:'', cancelled:false, attendedAt:TS(), checkedVia:'현장', createdAt:TS()
+    reservedAt:'', resNo:'', qr:'', cancelled:false, attendedAt:TS(), attendedDate:TODAY, checkedVia:'현장', createdAt:TS()
   });
   $('#wName').value=''; $('#wPhone').value=''; $('#wPeople').value=1; toast(`${name}님 현장 등록 완료`);
 };
