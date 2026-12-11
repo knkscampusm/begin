@@ -104,7 +104,7 @@ h3{margin:0 0 10px;font-size:15px}
 </head>
 <body>
 <header>
-  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v1527</span> <span id="conn">연결 중…</span>
+  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v1553</span> <span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">QR 출석</button>
     <button data-tab="stat">현황</button>
@@ -229,7 +229,7 @@ const digits = s => String(s ?? '').replace(/\D/g,'');
 const fmtPhone = s => { const d=digits(s); if(d.length===11) return d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3'); if(d.length===10) return d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3'); return String(s??''); };
 const tsDate = v => v ? (v.toDate ? v.toDate() : new Date(v)) : null;
 // ▼ 테스트용 날짜. 실제 운영할 때는 '' 로 비워 두세요.
-const TEST_DATE = '2026-12-12';
+const TEST_DATE = '';
 const TODAY = TEST_DATE || ymd(new Date());
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2200); }
 function stamp(){ const d=new Date(); return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
