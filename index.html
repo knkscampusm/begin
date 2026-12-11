@@ -93,15 +93,7 @@ h3{margin:0 0 10px;font-size:15px}
         <h3>QR 리더기 입력</h3>
         <input type="text" id="scanInput" autocomplete="off" placeholder="여기를 누른 뒤 QR을 찍으세요" style="width:100%;font-size:17px;padding:12px">
         <div id="imeWarn" class="muted" style="display:none;color:var(--bad);margin-top:6px">한글로 입력되었습니다. 한/영 키를 눌러 영문으로 바꾼 뒤 다시 찍어 주세요.</div>
-        <div class="muted" style="margin-top:6px">입력칸에 커서가 있어야 인식됩니다. 예약번호를 직접 치고 Enter를 눌러도 됩니다.</div>
-      </div>
-      <div class="card">
-        <h3>이름·연락처 검색</h3>
-        <div class="row">
-          <input type="text" id="findQ" placeholder="이름 또는 연락처 뒤 4자리" style="flex:1">
-          <button class="btn line" id="findBtn">찾기</button>
-        </div>
-        <ul class="found" id="found"></ul>
+        <div class="muted" style="margin-top:6px">입력칸에 커서가 있어야 인식됩니다. 예약번호 6자리를 치면 바로 조회됩니다.</div>
       </div>
     </div>
     <div>
@@ -155,17 +147,23 @@ h3{margin:0 0 10px;font-size:15px}
 
 <!-- ───────── 업로드 ───────── -->
 <section class="panel" id="p-upload">
+  <div class="card" id="upLock">
+    <h3>비밀번호 확인</h3>
+    <div class="row"><input type="password" id="upPw" placeholder="비밀번호" style="width:200px"><button class="btn" id="upPwBtn">확인</button><span class="muted" id="upPwMsg"></span></div>
+  </div>
+  <div id="upBody" style="display:none">
   <div class="card">
     <h3>설명회 예약 엑셀 업로드</h3>
-    <p class="muted" style="margin-top:0">DSA에서 받은 예약 엑셀(예약번호·이름·연락처·회차·설명회 일시·QR 열)을 그대로 올리세요. 같은 예약번호는 예약 정보만 갱신되고 <b>출석 기록은 그대로 유지</b>됩니다.</p>
+    <p class="muted" style="margin-top:0">DSA에서 받은 예약 엑셀을 그대로 올리세요. 이름·연락처가 같은 사람은 이렇게 처리합니다.<br>
+    · 설명회 일시까지 같으면 <b>건너뜀</b> · 설명회 일시가 다르면 <b>올린 파일의 일시로 변경</b> · 없던 사람이면 <b>새로 추가</b><br>출석 기록은 그대로 유지됩니다.</p>
     <div class="drop" id="drop">여기로 파일을 끌어오거나 눌러서 선택<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
-    <label class="row" style="margin-top:10px"><input type="checkbox" id="markMissing"> 이번 파일에 없는 예약(같은 날짜)은 취소로 표시</label>
   </div>
   <div class="card" id="pv" style="display:none">
     <h3 id="pvTitle"></h3>
-    <div id="pvSum" class="muted" style="margin-bottom:8px"></div>
-    <div class="tblwrap" style="max-height:360px"><table id="pvTbl"></table></div>
+    <div class="stats" id="pvSum"></div>
+    <div id="pvDetail"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="saveBtn">저장</button><span class="muted" id="saveMsg"></span></div>
+  </div>
   </div>
 </section>
 </main>
@@ -317,8 +315,7 @@ async function handleCode(raw, via='QR'){
   if(!loaded){ toast('데이터를 불러오는 중입니다'); return; }
   const tok=qrToken(code);
   const r = BY_QR[tok] || BY_RES[digits(code)===code?code:''] || null;
-  if(!r && /^[가-힣]{2,5}$|^\d{4}$/.test(code)){ $('#findQ').value=code; doFind(); scanIn.focus(); return; }
-  if(!r){ beep(false); showResult('bad','예약 정보를 찾을 수 없습니다',null,`<div style="margin-top:8px;word-break:break-all;font-size:13px;opacity:.85">${esc(code)}</div><div style="margin-top:8px">이름·연락처로 찾거나 현황 탭에서 현장 등록해 주세요.</div>`); addRecent(null,'조회 실패'); return; }
+  if(!r){ beep(false); showResult('bad','예약 정보를 찾을 수 없습니다',null,`<div style="margin-top:8px;word-break:break-all;font-size:13px;opacity:.85">${esc(code)}</div><div style="margin-top:8px">현황 탭 명단에서 찾아 출석 처리하거나 현장 등록해 주세요.</div>`); addRecent(null,'조회 실패'); return; }
   await checkIn(r, via);
 }
 async function checkIn(r, via, force=false){
@@ -335,30 +332,26 @@ async function checkIn(r, via, force=false){
   }
   try{ await markAttend(r, via); }catch(e){ beep(false); showResult('bad','저장 실패: '+e.message, r); return; }
   beep(true); showResult('ok','출석 완료', r); addRecent(r,'출석'); renderCounter();
-  if(document.activeElement!==$('#findQ')) scanIn.focus();
+  scanIn.focus();
 }
 
 const scanIn=$('#scanInput');
 scanIn.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const v=scanIn.value; scanIn.value=''; lastCode='';
-  if(/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(v) && /prent|QR/i.test(v)===false && !/^[가-힣]{2,5}$/.test(v.trim())){ $('#imeWarn').style.display=''; beep(false); return; }
+  if(/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(v)){ $('#imeWarn').style.display=''; beep(false); return; }
   $('#imeWarn').style.display='none'; handleCode(v,'QR'); }});
 // 스캔 탭에서 빈 곳을 누르면 입력칸으로 커서 복귀
+let scanT=null;
+const looksDone = v => /QR=[^&\s]+%3D%3D\s*$|QR=[^&\s]+==\s*$/i.test(v) || /^\d{6}$/.test(v.trim());
+scanIn.addEventListener('input',()=>{
+  clearTimeout(scanT);
+  scanT=setTimeout(()=>{
+    const v=scanIn.value.trim(); if(!v) return;
+    if(/[ㄱ-ㅎㅏ-ㅣ]/.test(v)){ $('#imeWarn').style.display=''; return; }
+    if(looksDone(v)){ scanIn.value=''; lastCode=''; $('#imeWarn').style.display='none'; handleCode(v,'QR'); }
+  }, 250);
+});
 document.getElementById('p-scan').addEventListener('click',e=>{ if(!e.target.closest('input,button,select')) scanIn.focus(); });
 window.addEventListener('load',()=>scanIn.focus());
-
-/* 이름·번호로 찾기 */
-function doFind(){
-  const q=$('#findQ').value.trim(); const ul=$('#found');
-  if(!q){ ul.innerHTML=''; return; }
-  const d=digits(q);
-  let rs=ALL.filter(r=> (d && d.length>=4 ? digits(r.phone).endsWith(d) || String(r.resNo)===d : false) || (!/^\d+$/.test(q) && (r.name||'').includes(q)));
-  rs.sort((a,b)=>(a.date===selDate?0:1)-(b.date===selDate?0:1) || (a.date+a.time).localeCompare(b.date+b.time));
-  ul.innerHTML = rs.length ? rs.slice(0,20).map(r=>`<li><span><b>${esc(r.name)}</b> ${esc(r.phone)}<br><span class="muted">${esc(r.sessionLabel||fmtDate(r.date))} · ${ppl(r)}명 ${r.cancelled?'<span class="badge b-x">취소</span>':''}</span></span>
-    ${isAtt(r)?`<span class="badge b-ok">출석 ${hm(tsDate(r.attendedAt))}</span>`:`<button class="btn sm" data-id="${r.id}">출석</button>`}</li>`).join('') : '<li class="muted">찾는 예약이 없습니다</li>';
-  ul.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.id); checkIn(r,'수동').then(doFind); });
-}
-$('#findBtn').onclick=doFind;
-$('#findQ').addEventListener('keydown',e=>{ if(e.key==='Enter') doFind(); });
 
 /* ───────── 현황 ───────── */
 let fState='all';
@@ -474,6 +467,16 @@ $('#xlsBtn').onclick=()=>{
 };
 
 /* ───────── 업로드 ───────── */
+const PW_HASH='f6ea3b95f6e2ad377915a6d7ca1496540fafd3a1ceb4050c6a5aec052b7afc41';
+async function sha256(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function unlockUpload(){ $('#upLock').style.display='none'; $('#upBody').style.display=''; }
+try{ if(sessionStorage.getItem('upOK')==='1') unlockUpload(); }catch(e){}
+async function tryPw(){
+  if(await sha256($('#upPw').value)===PW_HASH){ try{sessionStorage.setItem('upOK','1');}catch(e){} unlockUpload(); }
+  else { $('#upPwMsg').textContent='비밀번호가 맞지 않습니다'; $('#upPw').select(); }
+}
+$('#upPwBtn').onclick=tryPw;
+$('#upPw').addEventListener('keydown',e=>{ if(e.key==='Enter') tryPw(); });
 const drop=$('#drop'), fileIn=$('#file');
 drop.onclick=()=>fileIn.click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
@@ -521,34 +524,58 @@ function readFile(f){
   };
   rd.readAsArrayBuffer(f);
 }
+const pk = (name,phone) => `${String(name).replace(/\s/g,'')}|${digits(phone).slice(-8)}`;
+let PLAN=null;
 function showPreview(fname, skip){
-  const ex=new Set(ALL.map(r=>r.id));
-  const nNew=PARSED.filter(r=>!ex.has(r.id)).length;
-  const by=new Map(); PARSED.forEach(r=>{ const k=`${r.date} ${r.time}`; if(!by.has(k)) by.set(k,{label:r.sessionLabel,round:r.round,n:0,p:0,c:0}); const b=by.get(k); if(r.cancelled) b.c++; else { b.n++; b.p+=r.people; } });
+  // 파일 안 같은 사람(이름+연락처)은 예약 일시가 가장 늦은 것 하나만
+  const inFile=new Map(); let dupIn=0;
+  PARSED.forEach(r=>{ const k=pk(r.name,r.phone); const o=inFile.get(k); if(o){ dupIn++; if((r.reservedAt||'')>=(o.reservedAt||'')) inFile.set(k,r); } else inFile.set(k,r); });
+  const ex=new Map(); ALL.filter(r=>!r.walkIn).forEach(r=>ex.set(pk(r.name,r.phone),r));
+  PLAN={add:[],move:[],same:[]};
+  inFile.forEach((r,k)=>{
+    const o=ex.get(k);
+    if(!o) PLAN.add.push(r);
+    else if(o.date===r.date && o.time===r.time) PLAN.same.push({r,o});
+    else PLAN.move.push({r,o});
+  });
+  const sum=a=>a.reduce((s,x)=>s+((x.r||x).people||1),0);
   $('#pv').style.display='';
   $('#pvTitle').textContent=fname;
-  $('#pvSum').innerHTML=`총 ${PARSED.length}건 · 새 예약 <b>${nNew}</b>건 · 기존 갱신 ${PARSED.length-nNew}건${skip?` · 날짜를 읽지 못해 제외 ${skip}건`:''}`;
-  $('#pvTbl').innerHTML=`<tr><th>회차</th><th>설명회 일시</th><th>변환 날짜·시간</th><th>신청</th><th>인원</th><th>취소</th></tr>`+
-    [...by.entries()].sort().map(([k,b])=>`<tr><td>${esc(b.round)}</td><td class="l">${esc(b.label)}</td><td>${fmtDate(k.slice(0,10))} ${k.slice(11)}</td><td>${b.n}</td><td>${b.p}</td><td>${b.c||''}</td></tr>`).join('');
+  $('#pvSum').innerHTML=`
+    <div class="stat"><div class="k">새로 추가</div><div class="v" style="color:var(--ok)">${PLAN.add.length}<small>명</small></div></div>
+    <div class="stat"><div class="k">설명회 일시 변경</div><div class="v" style="color:#b45309">${PLAN.move.length}<small>명</small></div></div>
+    <div class="stat"><div class="k">동일 (건너뜀)</div><div class="v" style="color:var(--sub)">${PLAN.same.length}<small>명</small></div></div>
+    <div class="stat"><div class="k">파일 전체</div><div class="v">${PARSED.length}<small>건</small></div></div>`;
+  const row=(r,extra='')=>`<tr><td>${esc(r.name)}</td><td>${esc(r.phone)}</td>${extra}<td>${r.people||1}</td><td>${esc(r.reservedAt||'')}</td><td>${esc(r.resNo||'')}</td></tr>`;
+  let h='';
+  if(dupIn||skip) h+=`<p class="muted">${dupIn?`파일 안에 같은 이름·연락처가 ${dupIn}건 더 있어 예약 일시가 가장 늦은 것만 반영합니다. `:''}${skip?`설명회 일시를 읽지 못한 ${skip}건은 제외했습니다.`:''}</p>`;
+  if(PLAN.move.length) h+=`<h3 style="margin-top:12px">설명회 일시 변경 ${PLAN.move.length}명</h3><div class="tblwrap" style="max-height:260px"><table><tr><th>이름</th><th>연락처</th><th>기존</th><th>변경</th><th>인원</th><th>예약 일시</th><th>예약번호</th></tr>`+
+     PLAN.move.map(({r,o})=>row(r,`<td>${esc(o.sessionLabel)}${o.attendedAt?' <span class="badge b-ok">출석</span>':''}</td><td><b>${esc(r.sessionLabel)}</b></td>`)).join('')+`</table></div>`;
+  if(PLAN.add.length) h+=`<h3 style="margin-top:12px">새로 추가 ${PLAN.add.length}명</h3><div class="tblwrap" style="max-height:260px"><table><tr><th>이름</th><th>연락처</th><th>설명회 일시</th><th>인원</th><th>예약 일시</th><th>예약번호</th></tr>`+
+     PLAN.add.map(r=>row(r,`<td>${esc(r.sessionLabel)}</td>`)).join('')+`</table></div>`;
+  if(!PLAN.add.length && !PLAN.move.length) h+=`<p><b>바뀐 내용이 없습니다.</b></p>`;
+  $('#pvDetail').innerHTML=h;
+  $('#saveBtn').disabled = !PLAN.add.length && !PLAN.move.length;
   $('#saveMsg').textContent='';
 }
 $('#saveBtn').onclick=async()=>{
-  if(!PARSED.length) return;
+  if(!PLAN) return;
   const btn=$('#saveBtn'); btn.disabled=true; $('#saveMsg').textContent='저장 중…';
   try{
-    const ops=PARSED.map(r=>{ const {id,...d}=r; return {id, data:{...d, phoneKey:digits(d.phone).slice(-8), uploadedAt:TS()}}; });
-    if($('#markMissing').checked){
-      const ids=new Set(PARSED.map(r=>r.id)), ds=new Set(PARSED.map(r=>r.date));
-      ALL.filter(r=>ds.has(r.date) && !r.walkIn && !r.cancelled && !ids.has(r.id)).forEach(r=>ops.push({id:r.id,data:{cancelled:true,cancelledAt:'파일에서 빠짐'}}));
-    }
+    const ops=[];
+    PLAN.add.forEach(r=>{ const {id,...d}=r; let docId=id; if(ALL.some(x=>x.id===docId)) docId=id+'_'+Date.now();
+      ops.push({id:docId, data:{...d, phoneKey:digits(d.phone).slice(-8), attendedAt:null, uploadedAt:TS()}}); });
+    PLAN.move.forEach(({r,o})=>ops.push({id:o.id, data:{
+      round:r.round, sessionLabel:r.sessionLabel, date:r.date, time:r.time,
+      reservedAt:r.reservedAt, resNo:r.resNo, qr:r.qr, people:r.people, cancelled:r.cancelled, cancelledAt:r.cancelledAt,
+      prevSession:o.sessionLabel||'', uploadedAt:TS() }}));
     for(let i=0;i<ops.length;i+=400){
       const b=db.batch(); ops.slice(i,i+400).forEach(o=>b.set(db.collection(COL).doc(o.id),o.data,{merge:true}));
       await b.commit(); $('#saveMsg').textContent=`저장 중… ${Math.min(i+400,ops.length)}/${ops.length}`;
     }
-    $('#saveMsg').textContent=`저장 완료 (${ops.length}건). 출석 기록은 그대로 유지됩니다.`;
-    toast('저장 완료');
-  }catch(e){ $('#saveMsg').textContent='저장 실패: '+e.message; }
-  btn.disabled=false;
+    $('#saveMsg').textContent=`저장 완료 — 추가 ${PLAN.add.length}명, 일시 변경 ${PLAN.move.length}명, 건너뜀 ${PLAN.same.length}명`;
+    toast('저장 완료'); PLAN=null;
+  }catch(e){ $('#saveMsg').textContent='저장 실패: '+e.message; btn.disabled=false; }
 };
 </script>
 </body>
