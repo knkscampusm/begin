@@ -51,6 +51,7 @@ button.btn:disabled{opacity:.5;cursor:default}
 .walkbar input{height:38px}
 .walkbar #wName{width:140px}.walkbar #wPhone{width:170px}.walkbar #wPeople{width:64px}
 .walkbar .wp{color:var(--sub)}
+.closed .field,.closed .walkbar{opacity:.5}
 .imewarn{margin-top:8px;color:var(--bad);font-weight:600}
 .stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px;margin-top:12px;height:280px}
 .result{border-radius:12px;padding:24px 28px;color:var(--tx);background:#fff;border:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
@@ -104,7 +105,7 @@ h3{margin:0 0 10px;font-size:15px}
 </head>
 <body>
 <header>
-  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_15:55</span> <span id="conn">연결 중…</span>
+  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_16:03</span> <span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">QR 출석</button>
     <button data-tab="stat">현황</button>
@@ -313,8 +314,21 @@ function renderDates(el){
   }).join('') : '<span class="muted">엑셀 업로드 탭에서 예약 파일을 먼저 올려 주세요</span>';
   el.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ selDate=c.dataset.d; renderAll(); });
 }
+const isSessionDay = () => ALL.some(r=>!r.walkIn && r.date===TODAY);
+let wasOpen=null;
+function applyDayLock(){
+  const open=isSessionDay();
+  ['#scanInput','#findQ','#wName','#wPhone','#wPeople','#wBtn'].forEach(id=>$(id).disabled=!open);
+  $('#p-scan').classList.toggle('closed',!open);
+  if(open!==wasOpen){
+    if(!open){ const box=$('#result'); box.className='result idle'; box.innerHTML='<div class="idlemsg">오늘은 설명회 날이 아닙니다<br><span style="font-size:14px">출석 체크는 설명회 당일에만 할 수 있습니다. 현황 탭은 언제든 볼 수 있습니다.</span></div>'; }
+    else { const box=$('#result'); if(box.classList.contains('idle')){ box.innerHTML='<div class="idlemsg">QR을 찍어 주세요</div>'; } scanIn.focus(); }
+    wasOpen=open;
+  }
+}
 function renderAll(){
   selDate = pickDefaultDate();
+  applyDayLock();
   $('#scanDates').innerHTML=`<span class="chip on">${fmtDate(TODAY)} 오늘</span>`+(TEST_DATE?' <span class="badge b-x">테스트 모드</span>':'');
   renderDates($('#statDates'));
   renderCounter(); renderStat();
@@ -360,11 +374,13 @@ async function handleCode(raw, via='QR'){
   if(code===lastCode && Date.now()-lastAt<3000) return;
   lastCode=code; lastAt=Date.now(); lastScanAt=Date.now();
   if(!loaded){ toast('데이터를 불러오는 중입니다'); return; }
+  if(!isSessionDay()){ toast('출석 체크는 설명회 당일에만 할 수 있습니다'); return; }
   const r = BY_QR[qrToken(code)] || (/^\d+$/.test(code) ? BY_RES[code] : null) || null;
   if(!r){ beep(false); showResult('bad','예약 정보를 찾을 수 없습니다',null,`<div style="margin-top:8px">현황 탭 명단에서 찾아 출석 처리하거나 현장 등록해 주세요.</div>`); addRecent(null,'조회 실패'); return; }
   await checkIn(r, via);
 }
 async function checkIn(r, via, force=false){
+  if(!isSessionDay()){ toast('출석 체크는 설명회 당일에만 할 수 있습니다'); return; }
   if(r.cancelled && !force){
     beep(false); showResult('bad','취소된 예약입니다', r, `<button class="btn" id="forceBtn">그래도 출석 처리</button>`);
     $('#forceBtn').onclick=()=>checkIn(r,via,true); addRecent(r,'취소 예약'); return;
@@ -510,6 +526,7 @@ function listRows(){
 function renderList(){
   if(!selDate) return;
   const rs=listRows();
+  const canEdit = isSessionDay() && selDate===TODAY;
   $('#listTbl').innerHTML=`<tr><th>#</th><th>설명회 일시</th><th>이름</th><th>연락처</th><th>인원</th><th>상태</th><th>출석 시간</th><th></th></tr>`+
    rs.map((r,i)=>{ const a=tsDate(r.attendedAt), ad=attDay(r);
      const other = !r.walkIn && r.date!==selDate;
@@ -521,13 +538,14 @@ function renderList(){
        : '<span class="badge b-ok">출석</span>';
      const cls = r.cancelled?'cxl':r.walkIn?'walk':other?'other':(a&&ad===selDate)?'att':'';
      return `<tr class="${cls}"><td>${i+1}</td><td class="l">${esc(r.sessionLabel||'')}</td><td><b>${esc(r.name)}</b></td><td>${esc(maskPhone(r.phone))}</td><td>${ppl(r)}</td><td>${st}</td><td>${a?hms(a):''}</td>
-     <td>${a?`<button class="btn sm gray" data-un="${r.id}">출석 취소</button>`:r.cancelled?'':`<button class="btn sm" data-at="${r.id}">출석</button>`}</td></tr>`; }).join('');
+     <td>${!canEdit?'':a?`<button class="btn sm gray" data-un="${r.id}">출석 취소</button>`:r.cancelled?'':`<button class="btn sm" data-at="${r.id}">출석</button>`}</td></tr>`; }).join('');
   $('#listTbl').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.at).update({attendedAt:TS(),attendedDate:TODAY,checkedVia:'수동'}));
   $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name}님 출석을 취소할까요?`)) db.collection(COL).doc(r.id).update({attendedAt:null,attendedDate:firebase.firestore.FieldValue.delete(),checkedVia:firebase.firestore.FieldValue.delete()}); });
 }
 
 /* 현장 등록 */
 $('#wBtn').onclick=async()=>{
+  if(!isSessionDay()){ toast('출석 체크는 설명회 당일에만 할 수 있습니다'); return; }
   const name=$('#wName').value.trim(); if(!name){ toast('이름을 입력해 주세요'); return; }
   const rec={ walkIn:true, name, phone:fmtPhone($('#wPhone').value), people:Number($('#wPeople').value)||1,
     date:TODAY, time:'', sessionLabel:'현장등록', reservedAt:'', resNo:'', qr:'', cancelled:false };
