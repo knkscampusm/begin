@@ -37,7 +37,7 @@ button.btn:disabled{opacity:.5;cursor:default}
 .mini span{background:#fff;border:1px solid var(--line);border-radius:16px;padding:5px 11px;font-size:13px;color:var(--sub)}
 .mini b{color:var(--tx);font-size:14px}
 .mini span.tot{border-color:#b9e6e5;color:var(--pd)}.mini span.tot b{color:var(--pd)}
-.inputs{display:grid;grid-template-columns:3fr 2fr;gap:12px}
+.inputs{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px}
 .field{position:relative;display:flex;align-items:center;background:#fff;border:1px solid #d5dbe0;border-radius:10px;height:52px;padding:0 6px 0 16px;cursor:text}
 .field:focus-within{border-color:var(--p)}
 .field .fl{font-size:12px;font-weight:600;color:#475569;background:#f1f5f9;border-radius:6px;padding:3px 8px;margin-right:12px;flex:none}
@@ -47,7 +47,7 @@ button.btn:disabled{opacity:.5;cursor:default}
 .found li{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .found li:last-child{border-bottom:0}
 .imewarn{margin-top:8px;color:var(--bad);font-weight:600}
-.stage{display:grid;grid-template-columns:1fr 280px;gap:12px;margin-top:12px;height:280px}
+.stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px;margin-top:12px;height:280px}
 .result{border-radius:12px;padding:24px 28px;color:var(--tx);background:#fff;border:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
 .result.idle{color:#9aa5b1}
 .idlemsg{font-size:18px}
@@ -99,7 +99,7 @@ h3{margin:0 0 10px;font-size:15px}
 </head>
 <body>
 <header>
-  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v1520</span> <span id="conn">연결 중…</span>
+  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v1524</span> <span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">QR 출석</button>
     <button data-tab="stat">현황</button>
