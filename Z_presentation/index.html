@@ -109,7 +109,7 @@ h3{margin:0 0 10px;font-size:15px}
 </head>
 <body>
 <header>
-  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_16:21</span> <span id="conn">연결 중…</span>
+  <h1>설명회 출석 체크</h1><span id="ver" style="font-size:11px;opacity:.7">v20261211_16:27</span> <span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">QR 출석</button>
     <button data-tab="stat">현황</button>
@@ -317,6 +317,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.tab));
   if(b.dataset.tab==='scan') setTimeout(()=>$('#scanInput').focus(),50);
+  if(b.dataset.tab==='upload'){ lockUpload(); setTimeout(()=>$('#upPw').focus(),50); }
 });
 
 function renderDates(el){
@@ -595,9 +596,10 @@ $('#xlsBtn').onclick=()=>{
 const PW_HASH='f6ea3b95f6e2ad377915a6d7ca1496540fafd3a1ceb4050c6a5aec052b7afc41';
 async function sha256(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 function unlockUpload(){ $('#upLock').style.display='none'; $('#upBody').style.display=''; }
-try{ if(sessionStorage.getItem('upOK')==='1') unlockUpload(); }catch(e){}
+function lockUpload(){ $('#upLock').style.display=''; $('#upBody').style.display='none'; $('#upPw').value=''; $('#upPwMsg').textContent=''; }
+try{ sessionStorage.removeItem('upOK'); }catch(e){}
 async function tryPw(){
-  if(await sha256($('#upPw').value)===PW_HASH){ try{sessionStorage.setItem('upOK','1');}catch(e){} unlockUpload(); }
+  if(await sha256($('#upPw').value)===PW_HASH){ unlockUpload(); }
   else { $('#upPwMsg').textContent='비밀번호가 맞지 않습니다'; $('#upPw').select(); }
 }
 $('#upPwBtn').onclick=tryPw;
