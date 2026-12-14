@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시즌ZERO 장학 계산기 | 강남대성기숙 의대관</title>
+<style>
+  :root{--teal:#00ADAA;--teal-d:#008e8b;--ink:#222;--sub:#666;--line:#e3e8e8;--bg:#f4f8f8;--red:#e5413b}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font-family:'맑은 고딕','Malgun Gothic','Noto Sans KR',sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;padding:36px 24px 60px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+  .cols>div{display:flex;flex-direction:column}
+  .cols .card,.cols .result{flex:1;margin-top:0}
+  .result{display:flex;flex-direction:column}
+  .result .grade{margin-top:auto}
+  @media(max-width:760px){.cols{grid-template-columns:1fr;gap:0}}
+  header{max-width:445px;margin:0 auto 8px}
+  header{border-top:2px solid #333;border-bottom:1px solid #333;text-align:center;padding:10px 0;margin-bottom:8px}
+  header h1{margin:0;font-size:20px;letter-spacing:-.5px}
+  header h1 b{color:var(--teal)}
+  .lead{text-align:center;color:var(--sub);font-size:13px;margin:10px 0 24px}
+  .sec{display:inline-block;border-left:4px solid var(--teal);padding-left:8px;font-weight:bold;font-size:16px;margin:18px 0 10px}
+  .card{border:1px solid var(--line);border-radius:6px;padding:16px}
+  .seg{display:flex;gap:8px;margin-bottom:14px}
+  .seg label{flex:1}
+  .seg input{display:none}
+  .seg span{display:block;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:15px;color:var(--sub)}
+  .seg input:checked+span{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:bold}
+  .row{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:center;margin-bottom:10px}
+  .row .lab{font-size:14px;color:var(--sub)}
+  .row.two{grid-template-columns:84px 1fr}
+  input[type=number],select{width:100%;height:42px;border:1px solid #cfd8d8;border-radius:6px;padding:0 10px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
+  input[type=number]:focus,select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,173,170,.15)}
+  .hint{font-size:12px;color:#888;margin-top:4px}
+  .result{margin-top:6px;background:var(--bg);border-radius:6px;padding:18px 16px}
+  .score{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dashed #cfdcdc;padding-bottom:12px;margin-bottom:12px}
+  .score .k{font-size:14px;color:var(--sub)}
+  .score .v{font-size:30px;font-weight:bold;color:var(--teal)}
+  .detail{font-size:14px;line-height:1.9;color:var(--ink);margin-bottom:14px}
+  .detail .k{color:var(--sub);display:inline-block;min-width:112px}
+  .minus{color:var(--red)}
+  .grade{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px}
+  .grade .name{font-size:20px;font-weight:bold}
+  .grade .name.ok{color:var(--teal)}
+  .grade .name.no{color:#999}
+  .grade .ben{font-size:14px;margin-top:6px;line-height:1.7}
+  .grade .min{font-size:13px;color:var(--sub);margin-top:4px}
+  .notes{font-size:12px;color:#888;line-height:1.8;margin-top:22px;padding-left:1.1em;text-indent:-1.1em}
+  .notes p{margin:0}
+  .err{color:var(--red);font-size:13px;margin-top:8px;display:none}
+  table.std{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  table.std th,table.std td{border-top:1px solid var(--line);padding:7px 6px;text-align:center}
+  table.std th{background:var(--bg);font-weight:normal;color:var(--sub)}
+  table.std tr.hit td{background:#e6f7f6;font-weight:bold;color:var(--teal-d)}
+  table.std{border-bottom:1px solid #333;border-top:2px solid #000}
+  .fold{margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+  .fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none}
+  .fold summary::-webkit-details-marker{display:none}
+  .fold .chev{color:var(--sub);transition:transform .2s}
+  .fold[open] .chev{transform:rotate(180deg)}
+  .fold summary:hover .chev{color:var(--teal)}
+  .fold .std{margin-top:12px}
+  table.std td.bn{text-align:left;font-size:12.5px}
+  .notes{margin-top:22px}
+  .wrap{position:relative}
+  .verify{position:absolute;top:44px;right:24px}
+  .verify a{display:inline-block;padding:6px 12px;border:1px solid #d5dddd;border-radius:4px;color:#777;font-size:12.5px;text-decoration:none;background:#fff;transition:border-color .15s,color .15s}
+  .verify a:hover{border-color:var(--teal);color:var(--teal)}
+  .verify a span{margin-left:2px}
+  @media(max-width:760px){.verify{position:static;text-align:right;margin-bottom:10px}}
+  select:invalid{color:#999}
+  select option{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1><b>시즌ZERO 장학</b> 계산기</h1></header>
+  <p class="lead">백분위를 입력하면 백분위 합과 해당 장학을 바로 확인할 수 있습니다.</p>
+  <div class="verify"><a href="https://www.mycsat.re.kr/report/K000044/S002/prog/report/checkVerification.do" target="_blank" rel="noopener">문서확인번호 검증 <span>↗</span></a></div>
+
+  <div class="cols">
+  <div>
+  <span class="sec">성적 입력</span>
+  <div class="card">
+    <div class="seg">
+      <label><input type="radio" name="type" value="suneung" checked><span>2027학년도 수능</span></label>
+      <label><input type="radio" name="type" value="pyeong"><span>2027학년도 평가원</span></label>
+    </div>
+    <div class="row two"><div class="lab">국어</div><input type="number" id="kor" placeholder="백분위" min="0" max="100" inputmode="numeric"></div>
+    <div class="row two"><div class="lab">수학</div><input type="number" id="math" placeholder="백분위" min="0" max="100" inputmode="numeric"></div>
+    <div class="row two"><div class="lab">영어</div>
+      <input type="number" id="eng" placeholder="등급 (1~9)" min="1" max="9" step="1" inputmode="numeric"></div>
+    <div class="row"><div class="lab">탐구1</div>
+      <select id="t1s" required><option value="" selected disabled>-선택-</option><option value="etc">사탐</option><option value="s1">과탐Ⅰ</option><option value="s2">과탐Ⅱ</option></select>
+      <input type="number" id="t1" placeholder="백분위" min="0" max="100" inputmode="numeric"></div>
+    <div class="row"><div class="lab">탐구2</div>
+      <select id="t2s" required><option value="" selected disabled>-선택-</option><option value="etc">사탐</option><option value="s1">과탐Ⅰ</option><option value="s2">과탐Ⅱ</option></select>
+      <input type="number" id="t2" placeholder="백분위" min="0" max="100" inputmode="numeric"></div>
+    <div class="err" id="err"></div>
+  </div>
+
+  </div>
+  <div>
+  <span class="sec">계산 결과</span>
+  <div class="result">
+    <div class="score"><span class="k">최종 백분위 합</span><span class="v" id="total">-</span></div>
+    <div class="detail">
+      <div><span class="k">기본 백분위 합</span><span id="base">-</span></div>
+      <div><span class="k">과탐Ⅰ 가산</span><span id="b1">-</span></div>
+      <div><span class="k">과탐Ⅱ 가산</span><span id="b2">-</span></div>
+      <div><span class="k">영어 감점</span><span id="ed">-</span></div>
+    </div>
+    <div class="grade">
+      <div class="name no" id="gname">성적을 입력해 주세요</div>
+      <div class="ben" id="gben"></div>
+      <div class="min" id="gmin"></div>
+    </div>
+  </div>
+
+  </div>
+  </div>
+
+
+  <div class="notes">
+    <p>※ 백분위 합 = 국어 + 수학 + (탐구1 + 탐구2) ÷ 2 (소수점 첫째 자리까지 반영)</p>
+    <p>※ 과탐Ⅰ 가산점 : 1개 과목 응시 +1점, 2개 과목 응시 +2점</p>
+    <p>※ 과탐Ⅱ 가산점 : 백분위 합 276점 이상인 경우, 1개 과목 응시 +4점, 2개 과목 응시 +8점</p>
+    <p>※ 영어 2등급 이내 (3등급 이하는 등급당 백분위 2점씩 감점 적용)</p>
+    <p>※ 계산 결과는 참고용이며, 최종 장학 여부는 성적표 확인 후 학원에서 안내합니다.</p>
+  </div>
+
+  <details class="fold">
+    <summary><span class="sec" style="margin:0">장학 기준</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></summary>
+    <table class="std" id="std">
+      <thead><tr><th>구분</th><th>백분위 합</th><th>장학</th><th>장학 혜택</th><th>최소 수강</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </details>
+</div>
+
+<script>
+const S=[
+  {t:'suneung',min:290,code:'Z콘100',ben:'[교습비+독서실비+기숙사비+식비+콘텐츠비+교재비] 100% 면제',lec:'3개'},
+  {t:'suneung',min:287,code:'Z기100',ben:'[교습비+독서실비+기숙사비+식비] 100% 면제 + [교재비] 50% 면제',lec:'3개'},
+  {t:'suneung',min:284,code:'Z기50',ben:'[교습비+독서실비+식비] 100% 면제 + [기숙사비, 교재비] 50% 면제',lec:'3개'},
+  {t:'suneung',min:282,code:'Z독100',ben:'[교습비+독서실비+식비] 100% 면제 + [교재비] 50% 면제',lec:'3개'},
+  {t:'suneung',min:279,code:'Z100',ben:'[교습비+독서실비] 100% 면제 + [교재비] 50% 면제',lec:'3개'},
+  {t:'suneung',min:276,code:'Z50',ben:'[교습비] 50% 면제 + [독서실비] 100% 면제',lec:'5개'},
+  {t:'suneung',min:274,code:'Z30',ben:'[교습비] 30% 면제 + [독서실비] 100% 면제',lec:'5개'},
+  {t:'pyeong',min:290,code:'평100',ben:'[교습비+독서실비] 100% 면제 + [교재비] 50% 면제',lec:'3개'}
+];
+const $=id=>document.getElementById(id);
+const fmt=n=>(Math.round(n*10)/10).toString();
+function drawStd(hit){
+  $('std').querySelector('tbody').innerHTML=S.map((s,i)=>`<tr class="${hit===i?'hit':''}"><td>${s.t==='suneung'?'수능':'평가원'}</td><td>${s.min}점 이상</td><td>${s.code}</td><td class="bn">${s.ben}</td><td>${s.lec}</td></tr>`).join('');
+}
+function calc(){
+  const type=document.querySelector('input[name=type]:checked').value;
+  const ids=['kor','math','t1','t2'];
+  const vals=ids.map(id=>$(id).value===''?null:Number($(id).value));
+  const engRaw=$('eng').value;
+  const eg=engRaw===''?null:Number(engRaw);
+  const msgs=[];
+  if(vals.some(v=>v!==null&&(v<0||v>100)))msgs.push('백분위는 0~100 사이로 입력해 주세요.');
+  if(eg!==null&&(eg<1||eg>9||!Number.isInteger(eg)))msgs.push('영어 등급은 1~9 사이 정수로 입력해 주세요.');
+  $('err').innerHTML=msgs.join('<br>');$('err').style.display=msgs.length?'block':'none';
+  if(vals.some(v=>v===null)||eg===null||!$('t1s').value||!$('t2s').value||msgs.length){
+    ['total','base','b1','b2','ed'].forEach(id=>$(id).textContent='-');
+    $('gname').textContent='성적을 입력해 주세요';$('gname').className='name no';$('gben').textContent='';$('gmin').textContent='';drawStd(-1);return;
+  }
+  const [k,m,a,b]=vals;
+  const base=k+m+(a+b)/2;
+  const subs=[$('t1s').value,$('t2s').value];
+  const b1=subs.filter(s=>s==='s1').length*1;
+  const n2=subs.filter(s=>s==='s2').length;
+  const b2=base>=276?n2*4:0;
+  const ed=Math.max(0,eg-2)*2;
+  const total=base+b1+b2-ed;
+  $('base').textContent=fmt(base)+'점';
+  $('b1').textContent=b1?'+'+b1+'점':'없음';
+  $('b2').textContent=b2?'+'+b2+'점':(n2?'없음 (기본 백분위 합 276점 미만)':'없음');
+  $('ed').innerHTML=ed?'<span class="minus">-'+ed+'점</span>':'없음';
+  $('total').textContent=fmt(total)+'점';
+  let idx=-1;
+  for(let i=0;i<S.length;i++){if(S[i].t===type&&total>=S[i].min){idx=i;break;}}
+  if(idx>=0){
+    const s=S[idx];
+    $('gname').textContent=s.code;$('gname').className='name ok';
+    $('gben').textContent=s.ben;$('gmin').textContent='최소 수강 강의 수 : '+s.lec;
+  }else{
+    $('gname').textContent='해당 장학 없음';$('gname').className='name no';
+    const need=S.filter(s=>s.t===type).map(s=>s.min).sort((x,y)=>x-y)[0];
+    $('gben').textContent=`${type==='suneung'?'수능':'평가원'} 장학은 백분위 합 ${need}점 이상부터 적용됩니다.`;$('gmin').textContent='';
+  }
+  drawStd(idx);
+}
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+document.querySelectorAll('input[type=radio]').forEach(el=>el.addEventListener('change',calc));
+calc();
+</script>
+</body>
+</html>
