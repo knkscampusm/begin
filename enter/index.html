@@ -108,6 +108,9 @@ tr.in td{background:#effaf3}
 tr.cxl td{color:#aaa;text-decoration:line-through}
 .tblwrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:8px}
 .red{color:#b91c1c;font-weight:700}
+select.pay{padding:3px 6px;font-size:13px;border-radius:6px}
+select.pay.unp{color:#b91c1c;font-weight:700;border-color:#fca5a5;background:#fef2f2}
+select.pay.paid{color:#15803d}
 /* 업로드 */
 .drop{border:2px dashed #b9c3cc;border-radius:10px;padding:26px;text-align:center;color:var(--sub);cursor:pointer;background:#fff}
 .drop.over{border-color:var(--p);background:#e8f8f7}
@@ -117,7 +120,7 @@ tr.cxl td{color:#aaa;text-decoration:line-through}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261230_14:30</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261230_14:33</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -255,6 +258,7 @@ const FIELDS = [
   ['자율선택3','자율선택3',/^(자율선택3|F3)$/,'과목'],
   ['단체복비','단체복비',/^단체복$/,'납부'],
   ['교재비','교재비',/^교재비$/,'납부'],
+  ['콘텐츠비','콘텐츠비',/^콘텐츠(비)?$/,'납부'],
   ['단체복','단체복 사이즈',/^(단체복.*(치수|사이즈).*|단체복사이즈)$/,'납부'],
   ['후드집업','후드집업 사이즈',/^후드집업.*$/,'납부'],
 ];
@@ -273,6 +277,7 @@ const tsDate = v => v ? (v.toDate ? v.toDate() : new Date(v)) : null;
 const norm = s => String(s ?? '').replace(/\s/g,'');
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2200); }
 function stamp(){ const d=new Date(); return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
+const PAYK=['단체복비','교재비','콘텐츠비'];
 const isUnpaid = v => /미납/.test(String(v||''));
 async function sha256(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 
@@ -296,6 +301,7 @@ function withTeachers(r){
   const T=TEACH[r.season]||{}, f={...(r.f||{})};
   const life=(T.life||{})[lifeKey(r)]; if(life) f['생활담임']=life;
   if(r.season==='윈터스쿨'){ const hr=(T.homeroom||{})[String(r.ban||'')]; if(hr) f['LC']=hr; }
+  Object.entries(r.pay||{}).forEach(([k,v])=>{ if(v) f[k]=v; });   // 현황에서 바꾼 납부 상태
   return {...r, f};
 }
 const lcLabel = r => r.season==='윈터스쿨' ? '학과담임' : 'L&C';
@@ -472,7 +478,7 @@ function infoHTML(r){
   r=withTeachers(r); const f=r.f||{};
   const sec=name=>{ const items=FIELDS.filter(x=>x[3]===name && f[x[0]]!==undefined && f[x[0]]!=='');
     if(!items.length) return '';
-    return `<div class="kvsec">${name}</div><div class="kv">${items.map(([k,label])=>(k==='LC'?[k,lcLabel(r)]:[k,label])).map(([k,label])=>`<div class="${(k==='단체복비'||k==='교재비')&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k])}</dd></div>`).join('')}</div>`; };
+    return `<div class="kvsec">${name}</div><div class="kv">${items.map(([k,label])=>(k==='LC'?[k,lcLabel(r)]:[k,label])).map(([k,label])=>`<div class="${PAYK.includes(k)&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k])}</dd></div>`).join('')}</div>`; };
   return sec('배정')+sec('과목')+sec('납부');
 }
 function showResult(kind, status, r, extra=''){
@@ -626,14 +632,17 @@ function listRows(){
 }
 function renderList(){
   const rs=listRows();
-  $('#listTbl').innerHTML=`<tr><th>#</th><th>반</th><th>그룹</th><th>학번</th><th>수험번호</th><th>이름</th><th>성별</th><th>생활담임</th><th>독서실</th><th>기숙사</th><th>단체복비</th><th>교재비</th><th>상태</th><th>입소시간</th><th></th></tr>`+
+  const payCell=(r,f,k)=>{ const v=f[k]||''; return `<td><select class="pay ${isUnpaid(v)?'unp':v?'paid':''}" data-pay="${k}" data-id="${r.id}">${['','완납','미납'].map(o=>`<option value="${o}" ${o===v?'selected':''}>${o||'-'}</option>`).join('')}${v&&!['완납','미납'].includes(v)?`<option selected>${esc(v)}</option>`:''}</select></td>`; };
+  $('#listTbl').innerHTML=`<tr><th>#</th><th>반</th><th>그룹</th><th>학번</th><th>수험번호</th><th>이름</th><th>성별</th><th>생활담임</th><th>독서실</th><th>기숙사</th><th>단체복비</th><th>교재비</th><th>콘텐츠비</th><th>입소시간</th><th></th></tr>`+
    rs.map((r,i)=>{ const t=tsDate(r.entryAt), f=withTeachers(r).f||{};
-     const st=r.cancelled?'<span class="badge b-x">명단 제외</span>':t?'<span class="badge b-ok">입소</span>':'<span class="badge b-no">미입소</span>';
      return `<tr class="${r.cancelled?'cxl':t?'in':''}"><td>${i+1}</td><td>${esc(r.ban||'')}</td><td>${esc(r.group||'')}</td><td>${esc(r.sid||'')}</td><td>${esc(r.exam)}</td><td><b>${esc(r.name)}</b>${hasTwin(r)&&r.school?`<br><span class="muted">${esc(r.school)}</span>`:''}</td><td>${esc(r.gender||'')}</td>
        <td>${esc(f['생활담임']||'')}</td><td class="l">${esc(f['독서실']||'')}</td><td>${esc(f['기숙사']||'')}</td>
-       <td class="${isUnpaid(f['단체복비'])?'red':''}">${esc(f['단체복비']||'')}</td><td class="${isUnpaid(f['교재비'])?'red':''}">${esc(f['교재비']||'')}</td>
-       <td>${st}</td><td>${t?esc(fmtDT(t)):''}</td>
+       ${payCell(r,f,'단체복비')}${payCell(r,f,'교재비')}${payCell(r,f,'콘텐츠비')}
+       <td>${t?esc(fmtDT(t)):(r.cancelled?'<span class="muted">명단 제외</span>':'')}</td>
        <td>${t?`<button class="btn sm gray" data-un="${r.id}">입소 취소</button>`:r.cancelled?'':`<button class="btn sm" data-in="${r.id}">입소</button>`}</td></tr>`; }).join('');
+  $('#listTbl').querySelectorAll('select[data-pay]').forEach(sel=>sel.onchange=async()=>{
+    try{ await db.collection(COL).doc(sel.dataset.id).update(new firebase.firestore.FieldPath('pay',sel.dataset.pay), sel.value); toast(`${sel.dataset.pay} ${sel.value||'빈칸'}으로 변경`); }
+    catch(e){ toast('저장 실패: '+e.message); } });
   $('#listTbl').querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.in).update({entryAt:TS(),entryVia:'현황'}));
   $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name} 학생의 입소를 취소할까요?`)) db.collection(COL).doc(r.id).update({entryAt:firebase.firestore.FieldValue.delete(), entryVia:firebase.firestore.FieldValue.delete()}); });
 }
