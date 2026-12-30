@@ -58,6 +58,10 @@ h3{margin:0 0 10px;font-size:15px}
 .found li:hover b{color:var(--pd)}
 .autoprint{font-size:14px;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:16px;padding:5px 12px;cursor:pointer;margin-right:6px}
 .autoprint input{vertical-align:-1px;margin-right:4px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:12px}
+.tgrid label{display:flex;align-items:center;gap:8px;background:#f8fafb;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.tgrid label b{min-width:64px;font-size:13px}.tgrid label small{color:var(--sub);font-size:11px;min-width:32px}
+.tgrid input{flex:1;min-width:0;border:1px solid #cfd5db;border-radius:6px;padding:6px 8px;font-size:14px}
 .imewarn{margin-top:8px;color:var(--bad);font-weight:600}
 .stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px;margin-top:12px;min-height:360px}
 .result{border-radius:12px;padding:20px 24px;background:#fff;border:1px solid var(--line);overflow:auto}
@@ -113,11 +117,11 @@ tr.cxl td{color:#aaa;text-decoration:line-through}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261230_13:15</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261230_14:30</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
-    <button data-tab="upload">엑셀 업로드</button>
+    <button data-tab="upload">관리</button>
   </div>
 </header>
 
@@ -158,17 +162,13 @@ tr.cxl td{color:#aaa;text-decoration:line-through}
   </div>
   <div class="stats" id="stats"></div>
   <div class="card">
-    <h3>반별 현황</h3>
-    <div class="tblwrap" style="max-height:none"><table id="banTbl"></table></div>
-  </div>
-  <div class="card">
     <div class="row" style="margin-bottom:10px">
       <h3 style="margin:0">명단</h3>
       <select id="fBan"></select>
       <div class="chips" id="fState">
         <span class="chip on" data-v="all">전체</span><span class="chip" data-v="in">입소</span><span class="chip" data-v="no">미입소</span><span class="chip" data-v="cxl">명단 제외</span>
       </div>
-      <select id="fSort"><option value="ban">반·학번순</option><option value="in">입소시간순</option><option value="name">이름순</option></select>
+      <select id="fSort"><option value="pending">미입소 먼저</option><option value="ban">반·학번순</option><option value="in">입소시간순</option><option value="name">이름순</option></select>
       <input type="text" id="fQ" placeholder="이름·학번·수험번호 검색" style="margin-left:auto">
     </div>
     <div class="tblwrap"><table id="listTbl"></table></div>
@@ -200,6 +200,14 @@ tr.cxl td{color:#aaa;text-decoration:line-through}
     <div class="stats" id="pvSum"></div>
     <div id="pvDetail"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="saveBtn">저장</button><span class="muted" id="saveMsg"></span></div>
+  </div>
+  <div class="card" id="teachCard">
+    <h3>담임 설정</h3>
+    <p class="muted" style="margin-top:0">명단을 올린 시즌의 반·그룹이 자동으로 나옵니다. 칸에 적은 이름이 입소 화면·영수증·현황에 표시되고, 비워 두면 엑셀에 있는 값을 그대로 씁니다.<br>
+    · 윈터스쿨: 학과담임은 <b>반</b>, 생활담임은 <b>반+그룹</b>으로 맞춤 · 시즌ZERO·정규시즌: 생활담임은 <b>그룹</b>으로 맞춤 (L&amp;C는 엑셀 값)</p>
+    <div class="chips" id="tSeasons" style="margin-bottom:10px"></div>
+    <div id="tBody"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="tSave">담임 저장</button><span class="muted" id="tMsg"></span></div>
   </div>
   </div>
 </section>
@@ -269,17 +277,28 @@ const isUnpaid = v => /미납/.test(String(v||''));
 async function sha256(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 
 /* ───────── 데이터 ───────── */
-let META={}, ALL=[], BY_EXAM={}, loaded=false;
+let renderT=null, META={}, TEACH={}, ALL=[], BY_EXAM={}, loaded=false;
 let selSeason = (()=>{ try{ return localStorage.getItem('entrySeason')||''; }catch(e){ return ''; } })();
 db.collection(COL).onSnapshot({includeMetadataChanges:true}, snap=>{
   const meta=snap.docs.find(d=>d.id==='_meta'); META = meta ? meta.data() : {};
-  ALL = snap.docs.filter(d=>d.id!=='_meta').map(d=>({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
+  const st=snap.docs.find(d=>d.id==='_teachers'); TEACH = st ? (st.data().seasons||{}) : {};
+  ALL = snap.docs.filter(d=>d.id!=='_meta' && d.id!=='_teachers').map(d=>({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
   BY_EXAM={}; ALL.forEach(r=>{ const k=String(r.exam); (BY_EXAM[k]=BY_EXAM[k]||[]).push(r); });
   loaded=true;
   $('#conn').textContent = snap.metadata.fromCache ? '● 오프라인(저장 후 자동 전송)' : `● 연결됨 · ${ALL.length}명`;
-  renderAll();
+  clearTimeout(renderT); renderT=setTimeout(renderAll,80);   // 한꺼번에 바뀔 때 화면은 한 번만 다시 그림
 }, err=>{ $('#conn').textContent='● 연결 오류: '+err.code; console.error(err); });
 
+/* 담임 설정 적용: 윈터스쿨 학과담임=반, 생활담임=반+그룹 / 시즌ZERO·정규시즌 생활담임=그룹 (L&C는 엑셀 값) */
+const lifeKey = r => r.season==='윈터스쿨' ? `${r.ban}|${r.group}` : String(r.group||'');
+function withTeachers(r){
+  if(!r) return r;
+  const T=TEACH[r.season]||{}, f={...(r.f||{})};
+  const life=(T.life||{})[lifeKey(r)]; if(life) f['생활담임']=life;
+  if(r.season==='윈터스쿨'){ const hr=(T.homeroom||{})[String(r.ban||'')]; if(hr) f['LC']=hr; }
+  return {...r, f};
+}
+const lcLabel = r => r.season==='윈터스쿨' ? '학과담임' : 'L&C';
 const inSeason = s => ALL.filter(r=>r.season===s);
 const live = s => inSeason(s).filter(r=>!r.cancelled);
 const entered = r => !!r.entryAt;
@@ -314,6 +333,7 @@ function renderAll(){
   const up=(META&&META.uploads)||{};
   $('#upInfo').innerHTML = '마지막 업로드 · ' + SEASONS.map(s=>`${s} <b>${esc(up[s]||'-')}</b>`).join(' · ');
   renderStat();
+  if($('#upBody').style.display!=='none' && !tDirty) renderTeach(true);
   if(curView){ const r=ALL.find(x=>x.id===curView.id); if(r) curView=r; }
 }
 
@@ -425,6 +445,7 @@ function receiptHTML(r){
 }
 /* 화면에 안 보이는 틀(iframe)에 영수증을 만들어 바로 인쇄하고 지움 → 따로 창이 남지 않음 */
 function printReceipt(r){
+  r=withTeachers(r);
   const fr=document.createElement('iframe');
   fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
   document.body.appendChild(fr);
@@ -448,10 +469,10 @@ function beep(ok){
 }
 let curView=null;
 function infoHTML(r){
-  const f=r.f||{};
+  r=withTeachers(r); const f=r.f||{};
   const sec=name=>{ const items=FIELDS.filter(x=>x[3]===name && f[x[0]]!==undefined && f[x[0]]!=='');
     if(!items.length) return '';
-    return `<div class="kvsec">${name}</div><div class="kv">${items.map(([k,label])=>`<div class="${(k==='단체복비'||k==='교재비')&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k])}</dd></div>`).join('')}</div>`; };
+    return `<div class="kvsec">${name}</div><div class="kv">${items.map(([k,label])=>(k==='LC'?[k,lcLabel(r)]:[k,label])).map(([k,label])=>`<div class="${(k==='단체복비'||k==='교재비')&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k])}</dd></div>`).join('')}</div>`; };
   return sec('배정')+sec('과목')+sec('납부');
 }
 function showResult(kind, status, r, extra=''){
@@ -586,11 +607,6 @@ function renderStat(){
     <div class="stat"><div class="k">입소율</div><div class="v">${rate}<small>%</small></div></div>
     <div class="stat"><div class="k">명단 제외(취소·퇴소)</div><div class="v" style="color:var(--sub)">${X.length}<small>명</small></div></div>`;
   const bans=[...new Set(L.map(r=>String(r.ban||'')))].sort((a,b)=>banNum(a)-banNum(b)||a.localeCompare(b));
-  let h=`<tr><th>반</th><th>인원</th><th>남</th><th>여</th><th>입소</th><th>미입소</th><th>입소율</th></tr>`;
-  bans.forEach(b=>{ const a=L.filter(r=>String(r.ban||'')===b), i=a.filter(entered);
-    h+=`<tr><td>${esc(b||'-')}</td><td>${a.length}</td><td>${a.filter(r=>r.gender==='남').length}</td><td>${a.filter(r=>r.gender==='여').length}</td><td><b>${i.length}</b></td><td>${a.length-i.length}</td><td>${a.length?Math.round(i.length/a.length*100):0}%</td></tr>`; });
-  h+=`<tr style="font-weight:700"><td>합계</td><td>${L.length}</td><td>${L.filter(r=>r.gender==='남').length}</td><td>${L.filter(r=>r.gender==='여').length}</td><td>${I.length}</td><td>${L.length-I.length}</td><td>${rate}%</td></tr>`;
-  $('#banTbl').innerHTML = L.length ? h : '<tr><td class="muted">엑셀 업로드 탭에서 이 시즌 명단을 먼저 올려 주세요</td></tr>';
   const fb=$('#fBan'), cur=fb.value;
   fb.innerHTML='<option value="">전체 반</option>'+bans.map(b=>`<option value="${esc(b)}">${esc(b||'-')}반</option>`).join('');
   if([...fb.options].some(o=>o.value===cur)) fb.value=cur;
@@ -602,7 +618,8 @@ function listRows(){
   const b=$('#fBan').value, q=$('#fQ').value.trim();
   if(b) rs=rs.filter(r=>String(r.ban||'')===b);
   if(q){ const d=digits(q); rs=rs.filter(r=>(r.name||'').includes(q) || (d.length>=3 && (String(r.sid||'').includes(d)||String(r.exam).includes(d)))); }
-  const cmp={ ban:(a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.sid||'').localeCompare(String(b.sid||''),undefined,{numeric:true}),
+  const byBan=(a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.sid||'').localeCompare(String(b.sid||''),undefined,{numeric:true});
+  const cmp={ pending:(a,b)=>(entered(a)?1:0)-(entered(b)?1:0)||byBan(a,b), ban:(a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.sid||'').localeCompare(String(b.sid||''),undefined,{numeric:true}),
     in:(a,b)=>(tsDate(a.entryAt)||8e15)-(tsDate(b.entryAt)||8e15),
     name:(a,b)=>(a.name||'').localeCompare(b.name||'','ko') }[$('#fSort').value];
   return rs.sort(cmp);
@@ -610,7 +627,7 @@ function listRows(){
 function renderList(){
   const rs=listRows();
   $('#listTbl').innerHTML=`<tr><th>#</th><th>반</th><th>그룹</th><th>학번</th><th>수험번호</th><th>이름</th><th>성별</th><th>생활담임</th><th>독서실</th><th>기숙사</th><th>단체복비</th><th>교재비</th><th>상태</th><th>입소시간</th><th></th></tr>`+
-   rs.map((r,i)=>{ const t=tsDate(r.entryAt), f=r.f||{};
+   rs.map((r,i)=>{ const t=tsDate(r.entryAt), f=withTeachers(r).f||{};
      const st=r.cancelled?'<span class="badge b-x">명단 제외</span>':t?'<span class="badge b-ok">입소</span>':'<span class="badge b-no">미입소</span>';
      return `<tr class="${r.cancelled?'cxl':t?'in':''}"><td>${i+1}</td><td>${esc(r.ban||'')}</td><td>${esc(r.group||'')}</td><td>${esc(r.sid||'')}</td><td>${esc(r.exam)}</td><td><b>${esc(r.name)}</b>${hasTwin(r)&&r.school?`<br><span class="muted">${esc(r.school)}</span>`:''}</td><td>${esc(r.gender||'')}</td>
        <td>${esc(f['생활담임']||'')}</td><td class="l">${esc(f['독서실']||'')}</td><td>${esc(f['기숙사']||'')}</td>
@@ -623,16 +640,56 @@ function renderList(){
 $('#xlsBtn').onclick=()=>{
   const S=inSeason(selSeason).sort((a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.sid||'').localeCompare(String(b.sid||''),undefined,{numeric:true}));
   if(!S.length){ toast('이 시즌 명단이 없습니다'); return; }
-  const rows=S.map(r=>{ const t=tsDate(r.entryAt), f=r.f||{}; const o={'수험번호':r.exam,'성별':r.gender||'','이름':r.name,'출신고':r.school||'','반':r.ban||'','그룹':r.group||'','학번':r.sid||''};
-    FIELDS.forEach(([k,label])=>{ if(S.some(x=>(x.f||{})[k]!==undefined)) o[label]=f[k]??''; });
+  const rows=S.map(r=>{ const t=tsDate(r.entryAt), f=withTeachers(r).f||{}; const o={'수험번호':r.exam,'성별':r.gender||'','이름':r.name,'출신고':r.school||'','반':r.ban||'','그룹':r.group||'','학번':r.sid||''};
+    FIELDS.forEach(([k,label])=>{ if(k==='LC') label=(selSeason==='윈터스쿨'?'학과담임':'L&C'); if(S.some(x=>(x.f||{})[k]!==undefined)||(k==='LC'&&f[k])||(k==='생활담임'&&f[k])) o[label]=f[k]??''; });
     o['상태']=r.cancelled?'명단 제외':t?'입소':'미입소'; o['입소시간']=t?`${ymd(t)} ${hm(t)}`:''; o['처리 방법']=r.entryVia||''; return o; });
   const ws=XLSX.utils.json_to_sheet(rows); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,selSeason);
   XLSX.writeFile(wb,`${stamp()}_${selSeason} 입소 현황.xlsx`);
 };
 
+/* ───────── 담임 설정 ───────── */
+let tSeason='', tShown='', tDirty=false;
+const mostCommon = arr => { const c={}; arr.filter(Boolean).forEach(x=>c[x]=(c[x]||0)+1); return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''; };
+function renderTeachSeasons(){
+  if(!tSeason) tSeason=selSeason||SEASONS[0];
+  $('#tSeasons').innerHTML=SEASONS.map(s=>`<span class="chip ${s===tSeason?'on':''}" data-s="${s}">${s}</span>`).join('');
+  $('#tSeasons').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ if(tDirty && !confirm('저장하지 않은 담임 입력이 있습니다. 다른 시즌으로 넘어갈까요?')) return; tSeason=c.dataset.s; tShown=''; tDirty=false; renderTeach(); });
+}
+function renderTeach(force){
+  renderTeachSeasons();
+  if(!force && tShown===tSeason) return;   // 입력 중에는 다시 그리지 않음
+  tShown=tSeason;
+  const L=live(tSeason), T=TEACH[tSeason]||{};
+  if(!L.length){ $('#tBody').innerHTML='<p class="muted">이 시즌 명단을 먼저 올려 주세요.</p>'; return; }
+  const sortBan=(a,b)=>banNum(a)-banNum(b)||String(a).localeCompare(String(b));
+  let h='';
+  if(tSeason==='윈터스쿨'){
+    const bans=[...new Set(L.map(r=>String(r.ban||'')))].sort(sortBan);
+    h+='<div class="kvsec">학과담임 (반)</div><div class="tgrid">'+bans.map(b=>{ const rs=L.filter(r=>String(r.ban||'')===b);
+      return `<label><b>${esc(b||'-')}반</b><small>${rs.length}명</small><input data-t="homeroom" data-k="${esc(b)}" value="${esc((T.homeroom||{})[b]||'')}" placeholder="${esc(mostCommon(rs.map(r=>(r.f||{})['LC'])))}"></label>`; }).join('')+'</div>';
+  }
+  const keys=[...new Set(L.map(lifeKey))].sort((a,b)=>{ const [ba,ga]=a.split('|'), [bb,gb]=b.split('|'); return tSeason==='윈터스쿨' ? (sortBan(ba,bb)||String(ga).localeCompare(String(gb))) : String(a).localeCompare(String(b)); });
+  h+=`<div class="kvsec">생활담임 (${tSeason==='윈터스쿨'?'반+그룹':'그룹'})</div><div class="tgrid">`+keys.map(k=>{ const rs=L.filter(r=>lifeKey(r)===k);
+    const label = tSeason==='윈터스쿨' ? `${esc(k.split('|')[0]||'-')}반 ${esc(k.split('|')[1]||'-')}` : `${esc(k||'-')}그룹`;
+    return `<label><b>${label}</b><small>${rs.length}명</small><input data-t="life" data-k="${esc(k)}" value="${esc((T.life||{})[k]||'')}" placeholder="${esc(mostCommon(rs.map(r=>(r.f||{})['생활담임'])))}"></label>`; }).join('')+'</div>';
+  $('#tBody').innerHTML=h;
+  $('#tBody').querySelectorAll('input').forEach(i=>i.oninput=()=>{ tDirty=true; $('#tMsg').textContent='저장하지 않은 변경이 있습니다'; });
+}
+$('#tSave').onclick=async()=>{
+  const obj={homeroom:{}, life:{}};
+  $('#tBody').querySelectorAll('input[data-t]').forEach(i=>{ const v=i.value.trim(); if(v) obj[i.dataset.t][i.dataset.k]=v; });
+  $('#tMsg').textContent='저장 중…';
+  try{
+    const ref=db.collection(COL).doc('_teachers');
+    await ref.set({updatedAt:TS()},{merge:true});
+    await ref.update(new firebase.firestore.FieldPath('seasons',tSeason), obj);
+    tDirty=false; $('#tMsg').textContent=`${tSeason} 담임 저장 완료`; toast('담임 저장 완료');
+  }catch(e){ $('#tMsg').textContent='저장 실패: '+e.message; }
+};
+
 /* ───────── 업로드 ───────── */
 const PW_HASH='f6ea3b95f6e2ad377915a6d7ca1496540fafd3a1ceb4050c6a5aec052b7afc41';
-function unlockUpload(){ $('#upLock').style.display='none'; $('#upBody').style.display=''; }
+function unlockUpload(){ $('#upLock').style.display='none'; $('#upBody').style.display=''; tSeason=selSeason; tShown=''; renderTeach(); }
 function lockUpload(){ $('#upLock').style.display=''; $('#upBody').style.display='none'; $('#upPw').value=''; $('#upPwMsg').textContent=''; }
 async function tryPw(){ if(await sha256($('#upPw').value)===PW_HASH) unlockUpload(); else { $('#upPwMsg').textContent='비밀번호가 맞지 않습니다'; $('#upPw').select(); } }
 $('#upPwBtn').onclick=tryPw;
