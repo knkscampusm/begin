@@ -124,7 +124,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261230_15:20</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261230_17:03</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -239,7 +239,6 @@ select.pay.paid{color:#15803d}
     <div class="tblwrap" style="max-height:52vh"><table id="tTbl"></table></div>
     <div class="row" style="margin-top:10px">
       <button class="btn line sm" id="tAdd">+ 줄 추가</button>
-      <button class="btn line sm" id="tFill">명단에서 반·그룹 불러오기</button>
       <span class="muted" id="tMsg" style="margin-left:auto"></span>
       <button class="btn" id="tSave">저장</button>
     </div>
@@ -331,7 +330,9 @@ db.collection(COL).onSnapshot({includeMetadataChanges:true}, snap=>{
    찾는 순서: 반+그룹이 같은 줄 → 반만 적힌 줄(그 반 전체) → 그룹만 적힌 줄(그 그룹 전체) */
 function teacherRow(r, field){
   const rows=((TEACH[r.season]||{}).rows||[]).filter(x=>x[field]);
-  const b=String(r.ban||''), g=String(r.group||'');
+  const g=String(r.group||'');
+  if(r.season==='시즌ZERO') return rows.find(x=>x.group===g) || null;   // 시즌ZERO는 반 없이 그룹으로만
+  const b=String(r.ban||'');
   return rows.find(x=>x.ban===b && x.group===g) || rows.find(x=>x.ban===b && !x.group) || rows.find(x=>!x.ban && x.group===g) || null;
 }
 function withTeachers(r){
@@ -772,16 +773,18 @@ function tLoad(){ tRows=JSON.parse(JSON.stringify(((TEACH[tSeason]||{}).rows)||[
 function tRender(){
   $('#tSeasons').innerHTML=SEASONS.map(s=>`<span class="chip ${s===tSeason?'on':''}" data-s="${s}">${s}</span>`).join('');
   $('#tSeasons').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ if(tDirty && !confirm('저장하지 않은 입력이 있습니다. 다른 시즌으로 넘어갈까요?')) return; tSeason=c.dataset.s; tLoad(); tRender(); });
-  const W=tSeason==='윈터스쿨';
-  $('#tHelp').innerHTML = (W?'반·그룹을 적고 학과담임(선택)·생활담임·강의실을 입력합니다.':'반·그룹을 적고 생활담임·강의실을 입력합니다.')
+  const W=tSeason==='윈터스쿨', Z=tSeason==='시즌ZERO';
+  $('#tHelp').innerHTML = Z ? '그룹을 적고 생활담임·강의실을 입력합니다. 시즌ZERO는 반 구분 없이 그룹으로만 맞춥니다. 비워 둔 칸은 엑셀 값을 씁니다.'
+    : (W?'반·그룹을 적고 학과담임(선택)·생활담임·강의실을 입력합니다.':'반·그룹을 적고 생활담임·강의실을 입력합니다.')
     + ' 그룹을 비우면 그 반 전체, 반을 비우면 그 그룹 전체에 적용됩니다. 비워 둔 칸은 엑셀 값을 씁니다.';
-  $('#tTbl').innerHTML=`<tr><th>반</th><th>그룹</th>${W?'<th>학과담임 <span class="muted">(선택)</span></th>':''}<th>생활담임</th><th>강의실</th><th>학생</th><th></th></tr>`+
-    (tRows.length ? tRows.map((x,i)=>{ const n=(x.ban||x.group)?live(tSeason).filter(r=>(!x.ban||String(r.ban||'')===x.ban)&&(!x.group||String(r.group||'')===x.group)).length:0;
-      return `<tr data-i="${i}"><td class="n"><input data-f="ban" value="${esc(x.ban||'')}" placeholder="반"></td><td class="n"><input data-f="group" value="${esc(x.group||'')}" placeholder="그룹"></td>
+  const cnt=x=>Z ? (x.group?live(tSeason).filter(r=>String(r.group||'')===x.group).length:0)
+    : (x.ban||x.group)?live(tSeason).filter(r=>(!x.ban||String(r.ban||'')===x.ban)&&(!x.group||String(r.group||'')===x.group)).length:0;
+  $('#tTbl').innerHTML=`<tr>${Z?'':'<th>반</th>'}<th>그룹</th>${W?'<th>학과담임 <span class="muted">(선택)</span></th>':''}<th>생활담임</th><th>강의실</th><th>학생</th><th></th></tr>`+
+    (tRows.length ? tRows.map((x,i)=>{ const n=cnt(x);
+      return `<tr data-i="${i}">${Z?'':`<td class="n"><input data-f="ban" value="${esc(x.ban||'')}" placeholder="반"></td>`}<td class="n"><input data-f="group" value="${esc(x.group||'')}" placeholder="그룹"></td>
       ${W?`<td><input data-f="homeroom" value="${esc(x.homeroom||'')}"></td>`:''}<td><input data-f="life" value="${esc(x.life||'')}"></td><td><input data-f="room" value="${esc(x.room||'')}"></td>
       <td class="muted">${n}명</td><td class="x"><button class="btn sm gray" data-del="${i}">삭제</button></td></tr>`; }).join('')
-    : `<tr><td colspan="7" class="muted">아직 등록된 줄이 없습니다. '+ 줄 추가' 또는 '명단에서 반·그룹 불러오기'를 눌러 주세요.</td></tr>`);
-  const cnt=x=>(x.ban||x.group)?live(tSeason).filter(r=>(!x.ban||String(r.ban||'')===x.ban)&&(!x.group||String(r.group||'')===x.group)).length:0;
+    : `<tr><td colspan="7" class="muted">아직 등록된 줄이 없습니다. '+ 줄 추가'를 눌러 주세요.</td></tr>`);
   $('#tTbl').querySelectorAll('input[data-f]').forEach(inp=>inp.oninput=()=>{ const tr=inp.closest('tr'), i=+tr.dataset.i; tRows[i][inp.dataset.f]=inp.value.trim(); tDirty=true; $('#tMsg').textContent='저장하지 않은 변경이 있습니다';
     if(inp.dataset.f==='ban'||inp.dataset.f==='group') tr.querySelector('td.muted').textContent=cnt(tRows[i])+'명'; });
   $('#tTbl').querySelectorAll('[data-del]').forEach(bt=>bt.onclick=()=>{ tRows.splice(+bt.dataset.del,1); tDirty=true; tRender(); });
@@ -789,18 +792,12 @@ function tRender(){
 $('#tOpen').onclick=()=>{ tSeason=selSeason||SEASONS[0]; tLoad(); $('#tMsg').textContent=''; tRender(); $('#tModal').classList.add('open'); };
 $('#tClose').onclick=()=>{ if(tDirty && !confirm('저장하지 않은 입력이 있습니다. 닫을까요?')) return; $('#tModal').classList.remove('open'); };
 $('#tAdd').onclick=()=>{ tRows.push({ban:'',group:'',homeroom:'',life:'',room:''}); tDirty=true; tRender(); const ins=$('#tTbl').querySelectorAll('tr:last-child input'); if(ins[0]) ins[0].focus(); };
-$('#tFill').onclick=()=>{
-  const have=new Set(tRows.map(x=>`${x.ban}|${x.group}`));
-  const combos=[...new Set(live(tSeason).map(r=>`${r.ban||''}|${r.group||''}`))].filter(k=>!have.has(k));
-  if(!combos.length){ toast(live(tSeason).length?'명단의 반·그룹이 모두 들어 있습니다':'이 시즌 명단이 없습니다'); return; }
-  combos.forEach(k=>{ const [ban,group]=k.split('|'); tRows.push({ban,group,homeroom:'',life:'',room:''}); });
-  tRows.sort(sortBG); tDirty=true; tRender();
-};
 $('#tSave').onclick=async()=>{
-  const rows=tRows.map(x=>({ban:String(x.ban||'').trim(),group:String(x.group||'').trim(),homeroom:tSeason==='윈터스쿨'?String(x.homeroom||'').trim():'',life:String(x.life||'').trim(),room:String(x.room||'').trim()}))
+  const Z=tSeason==='시즌ZERO';
+  const rows=tRows.map(x=>({ban:Z?'':String(x.ban||'').trim(),group:String(x.group||'').trim(),homeroom:tSeason==='윈터스쿨'?String(x.homeroom||'').trim():'',life:String(x.life||'').trim(),room:String(x.room||'').trim()}))
                   .filter(x=>(x.ban||x.group)&&(x.homeroom||x.life||x.room));
   const keys=rows.map(x=>`${x.ban}|${x.group}`); const dup=keys.find((k,i)=>keys.indexOf(k)!==i);
-  if(dup){ alert(`같은 반·그룹이 두 번 있습니다: ${dup.replace('|',' / ')||'(빈칸)'}`); return; }
+  if(dup){ alert(Z?`같은 그룹이 두 번 있습니다: ${dup.split('|')[1]}`:`같은 반·그룹이 두 번 있습니다: ${dup.replace('|',' / ')||'(빈칸)'}`); return; }
   $('#tMsg').textContent='저장 중…';
   try{
     const ref=db.collection(COL).doc('_teachers');
