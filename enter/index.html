@@ -58,10 +58,14 @@ h3{margin:0 0 10px;font-size:15px}
 .found li:hover b{color:var(--pd)}
 .autoprint{font-size:14px;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:16px;padding:5px 12px;cursor:pointer;margin-right:6px}
 .autoprint input{vertical-align:-1px;margin-right:4px}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:12px}
 .tgrid label{display:flex;align-items:center;gap:8px;background:#f8fafb;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .tgrid label b{min-width:64px;font-size:13px}.tgrid label small{color:var(--sub);font-size:11px;min-width:32px}
 .tgrid input{flex:1;min-width:0;border:1px solid #cfd5db;border-radius:6px;padding:6px 8px;font-size:14px}
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:14px;padding:18px 20px;width:min(900px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#tTbl input{width:100%;border:1px solid #cfd5db;border-radius:6px;padding:6px 8px;font-size:14px}
+#tTbl td{padding:4px}#tTbl td.n{width:70px}#tTbl td.x{width:44px}
 .imewarn{margin-top:8px;color:var(--bad);font-weight:600}
 .stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px;margin-top:12px;min-height:360px}
 .result{border-radius:12px;padding:20px 24px;background:#fff;border:1px solid var(--line);overflow:auto}
@@ -120,7 +124,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261230_14:39</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261230_14:46</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -196,7 +200,7 @@ select.pay.paid{color:#15803d}
       <label class="chip"><input type="radio" name="season" value="시즌ZERO"> 시즌ZERO</label>
       <label class="chip"><input type="radio" name="season" value="정규시즌"> 정규시즌</label>
       <span class="muted">시즌을 먼저 고른 뒤 파일을 올려 주세요</span>
-      <button class="btn line sm" id="tplBtn" style="margin-left:auto">선택한 시즌 업로드 양식 받기</button></div>
+      <button class="btn line sm" id="tplBtn" style="margin-left:auto">업로드 양식 받기</button></div>
     <div class="drop" id="drop">여기로 파일을 끌어오거나 눌러서 선택<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
   </div>
   <div class="card" id="pv" style="display:none">
@@ -205,18 +209,29 @@ select.pay.paid{color:#15803d}
     <div id="pvDetail"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="saveBtn">저장</button><span class="muted" id="saveMsg"></span></div>
   </div>
-  <div class="card" id="teachCard">
-    <h3>담임 설정</h3>
-    <p class="muted" style="margin-top:0">명단을 올린 시즌의 반·그룹이 자동으로 나옵니다. 칸에 적은 이름이 입소 화면·영수증·현황에 표시되고, 비워 두면 엑셀에 있는 값을 그대로 씁니다.<br>
-    · 윈터스쿨: 학과담임은 <b>반</b>, 생활담임은 <b>반+그룹</b>으로 맞춤 · 시즌ZERO·정규시즌: 생활담임은 <b>그룹</b>으로 맞춤 (L&amp;C는 엑셀 값)</p>
-    <div class="chips" id="tSeasons" style="margin-bottom:10px"></div>
-    <div id="tBody"></div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="tSave">담임 저장</button><span class="muted" id="tMsg"></span></div>
+  <div class="card row" id="teachCard">
+    <div><h3 style="margin:0 0 4px">담임 설정</h3><span class="muted">반·그룹별 학과담임·생활담임·강의실을 정하면 입소 화면·영수증·현황에 자동으로 표시됩니다.</span></div>
+    <button class="btn" id="tOpen" style="margin-left:auto">담임 설정 열기</button>
+  </div>
   </div>
   </div>
 </section>
 </main>
 <div id="toast"></div>
+<div class="modal" id="tModal">
+  <div class="mbox">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">담임 설정</h3><button class="btn gray sm" id="tClose">닫기</button></div>
+    <div class="chips" id="tSeasons" style="margin-bottom:8px"></div>
+    <p class="muted" id="tHelp" style="margin:0 0 8px"></p>
+    <div class="tblwrap" style="max-height:52vh"><table id="tTbl"></table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn line sm" id="tAdd">+ 줄 추가</button>
+      <button class="btn line sm" id="tFill">명단에서 반·그룹 불러오기</button>
+      <span class="muted" id="tMsg" style="margin-left:auto"></span>
+      <button class="btn" id="tSave">저장</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ───────── Firebase (설명회 출석과 같은 프로젝트, 컬렉션만 다름) ───────── */
@@ -246,8 +261,11 @@ const FIELDS = [
   ['생년월일','생년월일',/^생년월일$/,'배정'],
   ['국어선택','국어선택',/^국어선택$/,'과목'],
   ['수학선택','수학선택',/^수학선택$/,'과목'],
-  ['탐구1','탐구1',/^(탐구|탐구1|과학탐구)$/,'과목'],
+  ['확률과통계','확률과통계',/^확률과통계$/,'과목'],
+  ['탐구1','탐구1',/^(탐구|탐구1)$/,'과목'],
   ['탐구2','탐구2',/^탐구2$/,'과목'],
+  ['과학탐구','과학탐구',/^과학탐구$/,'과목'],
+  ['통합과학','통합과학',/^통합과학$/,'과목'],
   ['과학논술','과학논술',/^과학논술$/,'과목'],
   ['수리논술','수리논술',/^(수리논술|수논)$/,'과목'],
   ['한국사','한국사',/^한국사$/,'과목'],
@@ -257,6 +275,7 @@ const FIELDS = [
   ['자율선택1','자율선택1',/^(자율선택1?|F1)$/,'과목'],
   ['자율선택2','자율선택2',/^(자율선택2|F2)$/,'과목'],
   ['자율선택3','자율선택3',/^(자율선택3|F3)$/,'과목'],
+  ['자율선택4','자율선택4',/^(자율선택4|F4)$/,'과목'],
   ['단체복비','단체복비',/^단체복$/,'납부'],
   ['교재비','교재비',/^교재비$/,'납부'],
   ['콘텐츠비','콘텐츠비',/^콘텐츠(비)?$/,'납부'],
@@ -295,13 +314,19 @@ db.collection(COL).onSnapshot({includeMetadataChanges:true}, snap=>{
   clearTimeout(renderT); renderT=setTimeout(renderAll,80);   // 한꺼번에 바뀔 때 화면은 한 번만 다시 그림
 }, err=>{ $('#conn').textContent='● 연결 오류: '+err.code; console.error(err); });
 
-/* 담임 설정 적용: 윈터스쿨 학과담임=반, 생활담임=반+그룹 / 시즌ZERO·정규시즌 생활담임=그룹 (L&C는 엑셀 값) */
-const lifeKey = r => r.season==='윈터스쿨' ? `${r.ban}|${r.group}` : String(r.group||'');
+/* 담임 설정 적용: 시즌별로 [반, 그룹] 줄을 등록 → 학과담임(윈터만)·생활담임·강의실
+   찾는 순서: 반+그룹이 같은 줄 → 반만 적힌 줄(그 반 전체) → 그룹만 적힌 줄(그 그룹 전체) */
+function teacherRow(r, field){
+  const rows=((TEACH[r.season]||{}).rows||[]).filter(x=>x[field]);
+  const b=String(r.ban||''), g=String(r.group||'');
+  return rows.find(x=>x.ban===b && x.group===g) || rows.find(x=>x.ban===b && !x.group) || rows.find(x=>!x.ban && x.group===g) || null;
+}
 function withTeachers(r){
   if(!r) return r;
-  const T=TEACH[r.season]||{}, f={...(r.f||{})};
-  const life=(T.life||{})[lifeKey(r)]; if(life) f['생활담임']=life;
-  if(r.season==='윈터스쿨'){ const hr=(T.homeroom||{})[String(r.ban||'')]; if(hr) f['LC']=hr; }
+  const f={...(r.f||{})};
+  const life=teacherRow(r,'life'); if(life) f['생활담임']=life.life;
+  const room=teacherRow(r,'room'); if(room) f['강의실']=room.room;
+  if(r.season==='윈터스쿨'){ const hr=teacherRow(r,'homeroom'); if(hr) f['LC']=hr.homeroom; }
   Object.entries(r.pay||{}).forEach(([k,v])=>{ if(v) f[k]=v; });   // 현황에서 바꾼 납부 상태
   return {...r, f};
 }
@@ -340,7 +365,6 @@ function renderAll(){
   const up=(META&&META.uploads)||{};
   $('#upInfo').innerHTML = '마지막 업로드 · ' + SEASONS.map(s=>`${s} <b>${esc(up[s]||'-')}</b>`).join(' · ');
   renderStat();
-  if($('#upBody').style.display!=='none' && !tDirty) renderTeach(true);
   if(curView){ const r=ALL.find(x=>x.id===curView.id); if(r) curView=r; }
 }
 
@@ -365,10 +389,11 @@ function winterLines(r){
     `<p>기숙사 : ${v('기숙사')}</p>`,
     `<p>독서실(층-구역-번호) : ${v('독서실')}</p>`,
     '<p class="cut"></p>',
-    `<p>수학선택 : ${v('수학선택')}</p>`,
-    `<p>탐구선택 : ${v('탐구1')}</p>`,
+    `<p>확률과통계 : ${v('확률과통계')||v('수학선택')}</p>`,
+    `<p>탐구선택 : ${v('과학탐구')||v('탐구1')}</p>`,
     `<p>수학플러스 : ${v('수학플러스1')}</p>`,
-    `<p>자율선택 : ${v('자율선택1')}</p>`,
+    `<p>자율선택1 : ${v('자율선택1')}</p>`,
+    `<p>자율선택2 : ${v('자율선택2')}</p>`,
     '<p>※ 선택과목 변경은</p>',
     '<p>&nbsp;&nbsp;&nbsp;<u>입소 당일 쉬는 시간 또는 점심 시간</u>에</p>',
     '<p>&nbsp;&nbsp;&nbsp;로비층 행정실에서 <u>변경 가능</u>합니다.</p>',
@@ -380,7 +405,7 @@ function winterLines(r){
     `<p>후드집업사이즈 : <span class="big">${esc(f['후드집업']||'')}</span></p>`,
   ];
 }
-/* 시즌ZERO 양식 (기존 시즌Zero Apps Script 그대로) */
+/* 시즌ZERO 양식 (기존 시즌Zero 양식 + 2027 과목: 통합과학, 자율선택1~4) */
 function zeroLines(r){
   const f=r.f||{};
   const raw=k=>esc(f[k]??'');
@@ -394,14 +419,11 @@ function zeroLines(r){
     `<p>기숙사 : ${raw('기숙사')}</p>`,
     `<p>독서실 : ${raw('독서실')}</p>`,
     '<p class="cut"></p>',
-    `<p>국어선택 : ${raw('국어선택')}</p>`,
-    `<p>수학선택 : ${raw('수학선택')}</p>`,
-    `<p>탐구선택 : ${raw('탐구1')}</p>`,
-    `<p>국어플러스 : ${c('국어플러스')}</p>`,
-    `<p>수학플러스1 : ${c('수학플러스1')}</p>`,
-    `<p>수학플러스2 : ${c('수학플러스2')}</p>`,
+    `<p>통합과학 : ${raw('통합과학')}</p>`,
     `<p>자율선택1 : ${c('자율선택1')}</p>`,
     `<p>자율선택2 : ${c('자율선택2')}</p>`,
+    `<p>자율선택3 : ${c('자율선택3')}</p>`,
+    `<p>자율선택4 : ${c('자율선택4')}</p>`,
     '<p class="cut"></p>',
     '<p>※ 선택과목 변경은</p>',
     '<p>&nbsp;&nbsp;&nbsp;<u>입소 당일 쉬는 시간 또는 점심 시간</u>에</p>',
@@ -657,77 +679,82 @@ $('#xlsBtn').onclick=()=>{
   XLSX.writeFile(wb,`${stamp()}_${selSeason} 입소 현황.xlsx`);
 };
 
-/* ───────── 담임 설정 ───────── */
-let tSeason='', tShown='', tDirty=false;
-const mostCommon = arr => { const c={}; arr.filter(Boolean).forEach(x=>c[x]=(c[x]||0)+1); return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''; };
-function renderTeachSeasons(){
-  if(!tSeason) tSeason=selSeason||SEASONS[0];
+/* ───────── 담임 설정 (모달) ───────── */
+let tSeason='', tRows=[], tDirty=false;
+const sortBG=(a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.ban).localeCompare(String(b.ban))||String(a.group).localeCompare(String(b.group));
+function tLoad(){ tRows=JSON.parse(JSON.stringify(((TEACH[tSeason]||{}).rows)||[])); tDirty=false; }
+function tRender(){
   $('#tSeasons').innerHTML=SEASONS.map(s=>`<span class="chip ${s===tSeason?'on':''}" data-s="${s}">${s}</span>`).join('');
-  $('#tSeasons').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ if(tDirty && !confirm('저장하지 않은 담임 입력이 있습니다. 다른 시즌으로 넘어갈까요?')) return; tSeason=c.dataset.s; tShown=''; tDirty=false; renderTeach(); });
+  $('#tSeasons').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ if(tDirty && !confirm('저장하지 않은 입력이 있습니다. 다른 시즌으로 넘어갈까요?')) return; tSeason=c.dataset.s; tLoad(); tRender(); });
+  const W=tSeason==='윈터스쿨';
+  $('#tHelp').innerHTML = (W?'반·그룹을 적고 학과담임(선택)·생활담임·강의실을 입력합니다.':'반·그룹을 적고 생활담임·강의실을 입력합니다.')
+    + ' 그룹을 비우면 그 반 전체, 반을 비우면 그 그룹 전체에 적용됩니다. 비워 둔 칸은 엑셀 값을 씁니다.';
+  $('#tTbl').innerHTML=`<tr><th>반</th><th>그룹</th>${W?'<th>학과담임 <span class="muted">(선택)</span></th>':''}<th>생활담임</th><th>강의실</th><th>학생</th><th></th></tr>`+
+    (tRows.length ? tRows.map((x,i)=>{ const n=(x.ban||x.group)?live(tSeason).filter(r=>(!x.ban||String(r.ban||'')===x.ban)&&(!x.group||String(r.group||'')===x.group)).length:0;
+      return `<tr data-i="${i}"><td class="n"><input data-f="ban" value="${esc(x.ban||'')}" placeholder="반"></td><td class="n"><input data-f="group" value="${esc(x.group||'')}" placeholder="그룹"></td>
+      ${W?`<td><input data-f="homeroom" value="${esc(x.homeroom||'')}"></td>`:''}<td><input data-f="life" value="${esc(x.life||'')}"></td><td><input data-f="room" value="${esc(x.room||'')}"></td>
+      <td class="muted">${n}명</td><td class="x"><button class="btn sm gray" data-del="${i}">삭제</button></td></tr>`; }).join('')
+    : `<tr><td colspan="7" class="muted">아직 등록된 줄이 없습니다. '+ 줄 추가' 또는 '명단에서 반·그룹 불러오기'를 눌러 주세요.</td></tr>`);
+  const cnt=x=>(x.ban||x.group)?live(tSeason).filter(r=>(!x.ban||String(r.ban||'')===x.ban)&&(!x.group||String(r.group||'')===x.group)).length:0;
+  $('#tTbl').querySelectorAll('input[data-f]').forEach(inp=>inp.oninput=()=>{ const tr=inp.closest('tr'), i=+tr.dataset.i; tRows[i][inp.dataset.f]=inp.value.trim(); tDirty=true; $('#tMsg').textContent='저장하지 않은 변경이 있습니다';
+    if(inp.dataset.f==='ban'||inp.dataset.f==='group') tr.querySelector('td.muted').textContent=cnt(tRows[i])+'명'; });
+  $('#tTbl').querySelectorAll('[data-del]').forEach(bt=>bt.onclick=()=>{ tRows.splice(+bt.dataset.del,1); tDirty=true; tRender(); });
 }
-function renderTeach(force){
-  renderTeachSeasons();
-  if(!force && tShown===tSeason) return;   // 입력 중에는 다시 그리지 않음
-  tShown=tSeason;
-  const L=live(tSeason), T=TEACH[tSeason]||{};
-  if(!L.length){ $('#tBody').innerHTML='<p class="muted">이 시즌 명단을 먼저 올려 주세요.</p>'; return; }
-  const sortBan=(a,b)=>banNum(a)-banNum(b)||String(a).localeCompare(String(b));
-  let h='';
-  if(tSeason==='윈터스쿨'){
-    const bans=[...new Set(L.map(r=>String(r.ban||'')))].sort(sortBan);
-    h+='<div class="kvsec">학과담임 (반)</div><div class="tgrid">'+bans.map(b=>{ const rs=L.filter(r=>String(r.ban||'')===b);
-      return `<label><b>${esc(b||'-')}반</b><small>${rs.length}명</small><input data-t="homeroom" data-k="${esc(b)}" value="${esc((T.homeroom||{})[b]||'')}" placeholder="${esc(mostCommon(rs.map(r=>(r.f||{})['LC'])))}"></label>`; }).join('')+'</div>';
-  }
-  const keys=[...new Set(L.map(lifeKey))].sort((a,b)=>{ const [ba,ga]=a.split('|'), [bb,gb]=b.split('|'); return tSeason==='윈터스쿨' ? (sortBan(ba,bb)||String(ga).localeCompare(String(gb))) : String(a).localeCompare(String(b)); });
-  h+=`<div class="kvsec">생활담임 (${tSeason==='윈터스쿨'?'반+그룹':'그룹'})</div><div class="tgrid">`+keys.map(k=>{ const rs=L.filter(r=>lifeKey(r)===k);
-    const label = tSeason==='윈터스쿨' ? `${esc(k.split('|')[0]||'-')}반 ${esc(k.split('|')[1]||'-')}` : `${esc(k||'-')}그룹`;
-    return `<label><b>${label}</b><small>${rs.length}명</small><input data-t="life" data-k="${esc(k)}" value="${esc((T.life||{})[k]||'')}" placeholder="${esc(mostCommon(rs.map(r=>(r.f||{})['생활담임'])))}"></label>`; }).join('')+'</div>';
-  $('#tBody').innerHTML=h;
-  $('#tBody').querySelectorAll('input').forEach(i=>i.oninput=()=>{ tDirty=true; $('#tMsg').textContent='저장하지 않은 변경이 있습니다'; });
-}
+$('#tOpen').onclick=()=>{ tSeason=selSeason||SEASONS[0]; tLoad(); $('#tMsg').textContent=''; tRender(); $('#tModal').classList.add('open'); };
+$('#tClose').onclick=()=>{ if(tDirty && !confirm('저장하지 않은 입력이 있습니다. 닫을까요?')) return; $('#tModal').classList.remove('open'); };
+$('#tAdd').onclick=()=>{ tRows.push({ban:'',group:'',homeroom:'',life:'',room:''}); tDirty=true; tRender(); const ins=$('#tTbl').querySelectorAll('tr:last-child input'); if(ins[0]) ins[0].focus(); };
+$('#tFill').onclick=()=>{
+  const have=new Set(tRows.map(x=>`${x.ban}|${x.group}`));
+  const combos=[...new Set(live(tSeason).map(r=>`${r.ban||''}|${r.group||''}`))].filter(k=>!have.has(k));
+  if(!combos.length){ toast(live(tSeason).length?'명단의 반·그룹이 모두 들어 있습니다':'이 시즌 명단이 없습니다'); return; }
+  combos.forEach(k=>{ const [ban,group]=k.split('|'); tRows.push({ban,group,homeroom:'',life:'',room:''}); });
+  tRows.sort(sortBG); tDirty=true; tRender();
+};
 $('#tSave').onclick=async()=>{
-  const obj={homeroom:{}, life:{}};
-  $('#tBody').querySelectorAll('input[data-t]').forEach(i=>{ const v=i.value.trim(); if(v) obj[i.dataset.t][i.dataset.k]=v; });
+  const rows=tRows.map(x=>({ban:String(x.ban||'').trim(),group:String(x.group||'').trim(),homeroom:tSeason==='윈터스쿨'?String(x.homeroom||'').trim():'',life:String(x.life||'').trim(),room:String(x.room||'').trim()}))
+                  .filter(x=>(x.ban||x.group)&&(x.homeroom||x.life||x.room));
+  const keys=rows.map(x=>`${x.ban}|${x.group}`); const dup=keys.find((k,i)=>keys.indexOf(k)!==i);
+  if(dup){ alert(`같은 반·그룹이 두 번 있습니다: ${dup.replace('|',' / ')||'(빈칸)'}`); return; }
   $('#tMsg').textContent='저장 중…';
   try{
     const ref=db.collection(COL).doc('_teachers');
     await ref.set({updatedAt:TS()},{merge:true});
-    await ref.update(new firebase.firestore.FieldPath('seasons',tSeason), obj);
-    tDirty=false; $('#tMsg').textContent=`${tSeason} 담임 저장 완료`; toast('담임 저장 완료');
+    await ref.update(new firebase.firestore.FieldPath('seasons',tSeason), {rows:rows.sort(sortBG)});
+    tRows=rows; tDirty=false; tRender(); $('#tMsg').textContent=`${tSeason} 저장 완료 (${rows.length}줄)`; toast('담임 설정 저장 완료');
   }catch(e){ $('#tMsg').textContent='저장 실패: '+e.message; }
 };
 
 /* ───────── 업로드 ───────── */
 const PW_HASH='f6ea3b95f6e2ad377915a6d7ca1496540fafd3a1ceb4050c6a5aec052b7afc41';
-function unlockUpload(){ $('#upLock').style.display='none'; $('#upBody').style.display=''; tSeason=selSeason; tShown=''; renderTeach(); }
+function unlockUpload(){ $('#upLock').style.display='none'; $('#upBody').style.display=''; }
 function lockUpload(){ $('#upLock').style.display=''; $('#upBody').style.display='none'; $('#upPw').value=''; $('#upPwMsg').textContent=''; }
 async function tryPw(){ if(await sha256($('#upPw').value)===PW_HASH) unlockUpload(); else { $('#upPwMsg').textContent='비밀번호가 맞지 않습니다'; $('#upPw').select(); } }
 $('#upPwBtn').onclick=tryPw;
 $('#upPw').addEventListener('keydown',e=>{ if(e.key==='Enter') tryPw(); });
 
 /* 업로드 양식 */
-const TEMPLATE = {
-  '윈터스쿨': ['수험번호','성별','이름','출신학교','학과담임','생활담임','반','그룹','학번','독서실','기숙사','강의실','생년월일','수학선택','과학탐구','수학플러스','자율선택','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈'],
-  '시즌ZERO': ['수험번호','성별','이름','출신학교','L&C','생활담임','반','그룹','학번','독서실','기숙사','강의실','생년월일','국어선택','수학선택','탐구','국어플러스','수학플러스1','수학플러스2','자율선택1','자율선택2','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈'],
-  '정규시즌': ['수험번호','성별','이름','출신학교','L&C','생활담임','반','그룹','학번','독서실','기숙사','강의실','생년월일','국어선택','수학선택','탐구1','탐구2','과학논술','수리논술','한국사','F1','F2','F3','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈']
-};
+const TEMPLATE = ['수험번호','성별','이름','출신학교','반','그룹','학번','L&C','독서실','기숙사','생년월일',
+  '국어선택','수학선택','확률과통계','탐구1','탐구2','과학탐구','통합과학','수학플러스','과학논술','수리논술','한국사',
+  '자율선택1','자율선택2','자율선택3','자율선택4','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈'];
 $('#tplBtn').onclick=()=>{
-  const sea=curSeasonUp(); if(!sea){ alert('양식을 받을 시즌(윈터스쿨/시즌ZERO/정규시즌)을 먼저 골라 주세요.'); return; }
-  const H=TEMPLATE[sea];
+  const H=TEMPLATE;
   const ws=XLSX.utils.aoa_to_sheet([H]); ws['!cols']=H.map(h=>({wch:Math.max(8,h.length*2+2)}));
   const guide=XLSX.utils.aoa_to_sheet([
-    [`${sea} 입소 명단 업로드 양식 작성 안내`],[],
+    ['입소 명단 업로드 양식 작성 안내 (윈터스쿨·시즌ZERO·정규시즌 공통)'],[],
     ['· 첫 번째 시트(명단)에 학생 한 명당 한 줄씩 적습니다. 머리글(1행)은 이름을 바꾸지 마세요.'],
-    ['· 수험번호와 이름은 꼭 있어야 합니다. 수험번호로 학생을 맞추고, QR을 찍으면 수험번호로 찾습니다.'],
-    ['· 열 순서는 바뀌어도 되고, 쓰지 않는 열은 지우거나 비워 둬도 됩니다.'],
+    ['· 시즌별로 파일을 따로 만들어, 업로드할 때 시즌을 고른 뒤 올립니다.'],
+    ['· 수험번호와 이름은 꼭 있어야 합니다. 쓰지 않는 열은 비워 두거나 지워도 됩니다.'],
     ['· 단체복·교재비·콘텐츠비 칸에는 완납 또는 미납을 적습니다. (단체복 = 단체복비 납부 여부)'],
     ['· 출신학교는 동명이인일 때 화면에 함께 표시됩니다.'],
-    [sea==='윈터스쿨' ? '· 학과담임·생활담임은 관리 > 담임 설정에서 반·그룹별로 정하면 그 값이 우선 적용됩니다.' : '· 생활담임은 관리 > 담임 설정에서 그룹별로 정하면 그 값이 우선 적용됩니다. L&C는 이 파일 값을 씁니다.'],
-    ['· 이번 파일에 없는 학생은 명단 제외(취소·퇴소)로 처리됩니다. 시즌 전체 명단을 올려 주세요.'],
-    ['· 시트에 다른 표가 있으면 첫 번째 시트에 명단만 남겨 주세요.']
-  ]); guide['!cols']=[{wch:100}];
+    ['· 학과담임·생활담임·강의실은 적지 않습니다. 관리 > 담임 설정에서 반·그룹별로 정하면 자동으로 맞춰집니다.'],
+    ['· 이번 파일에 없는 학생은 명단 제외(취소·퇴소)로 처리됩니다. 시즌 전체 명단을 올려 주세요.'],[],
+    ['시즌별로 채울 과목 열'],
+    ['윈터스쿨','확률과통계, 과학탐구, 수학플러스, 자율선택1, 자율선택2'],
+    ['시즌ZERO','L&C, 통합과학, 자율선택1, 자율선택2, 자율선택3, 자율선택4'],
+    ['정규시즌','L&C, 국어선택, 수학선택, 탐구1, 탐구2, 과학논술, 수리논술, 한국사, 자율선택1~3']
+  ]); guide['!cols']=[{wch:14},{wch:90}];
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'명단'); XLSX.utils.book_append_sheet(wb,guide,'작성 안내');
-  XLSX.writeFile(wb,`${stamp()}_${sea} 입소 명단 업로드 양식.xlsx`);
+  XLSX.writeFile(wb,`${stamp()}_입소 명단 업로드 양식.xlsx`);
 };
 const curSeasonUp = () => (document.querySelector('input[name=season]:checked')||{}).value || '';
 const drop=$('#drop'), fileIn=$('#file');
