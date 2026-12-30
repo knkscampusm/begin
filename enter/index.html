@@ -124,7 +124,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261230_17:03</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261230_17:12</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -517,7 +517,9 @@ function infoHTML(r){
   const sec=name=>{ const items=FIELDS.filter(x=>x[3]===name && f[x[0]]!==undefined && f[x[0]]!=='');
     if(!items.length) return '';
     return `<div class="kvsec">${name}</div><div class="kv">${items.map(([k,label])=>(k==='LC'?[k,lcLabel(r)]:[k,label])).map(([k,label])=>`<div class="${PAYK.includes(k)&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k])}</dd></div>`).join('')}</div>`; };
-  return sec('배정')+sec('과목')+sec('납부');
+  // 입소 화면 카드에는 생년월일·납부만 표시 (나머지는 영수증에 출력)
+  const kv=(k,label)=>`<div class="${PAYK.includes(k)&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k]??'-')}</dd></div>`;
+  return `<div class="kv">${kv('생년월일','생년월일')}${PAYK.map(k=>kv(k,k)).join('')}</div>`;
 }
 function showResult(kind, status, r, extra=''){
   curView=r||null;
