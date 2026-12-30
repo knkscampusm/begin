@@ -118,13 +118,13 @@ select.pay.paid{color:#15803d}
 /* 업로드 */
 .drop{border:2px dashed #b9c3cc;border-radius:10px;padding:26px;text-align:center;color:var(--sub);cursor:pointer;background:#fff}
 .drop.over{border-color:var(--p);background:#e8f8f7}
-.seasel .chip input{margin:0 4px 0 0;vertical-align:-1px}
+.seasel .chip input,#paySeas .chip input{margin:0 4px 0 0;vertical-align:-1px}
 .seasel .chip:has(input:checked){background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261230_14:46</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261230_15:20</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -191,7 +191,8 @@ select.pay.paid{color:#15803d}
   <div id="upBody" style="display:none">
   <div class="card">
     <h3>입소 명단 엑셀 업로드</h3>
-    <p class="muted" style="margin-top:0">구글 시트의 시즌별 명단(윈터2026·시즌제로2026·정규시즌2026처럼 정리된 시트)을 엑셀로 받아 올리세요. 같은 시즌 안에서 수험번호로 학생을 맞춥니다.<br>
+    <p class="muted" style="margin-top:0">DSA에서 받은 <b>원생 마스터 다운</b> 엑셀을 그대로 올리세요. 필요한 항목(이름·반·그룹·학번·기숙사·L&amp;C·선택과목·생년월일·출신학교 등)만 읽고, 주소·연락처·보호자 정보는 저장하지 않습니다.<br>
+    · 같은 시즌 안에서 수험번호로 학생을 맞춥니다. 상태가 '재원'이 아닌 학생은 명단 제외로 처리합니다.<br>
     · 없던 학생은 <b>새로 추가</b> · 정보가 바뀐 학생은 <b>올린 파일 내용으로 변경</b> · 같으면 <b>건너뜀</b><br>
     · 이번 파일에 없는 학생은 <b>명단 제외</b>(취소·퇴소로 간주, 다시 파일에 들어오면 복구)<br>
     입소 기록은 업로드로 바뀌지 않습니다. 파일의 '입소시간' 열은 읽지 않습니다.</p>
@@ -199,8 +200,7 @@ select.pay.paid{color:#15803d}
       <label class="chip"><input type="radio" name="season" value="윈터스쿨"> 윈터스쿨</label>
       <label class="chip"><input type="radio" name="season" value="시즌ZERO"> 시즌ZERO</label>
       <label class="chip"><input type="radio" name="season" value="정규시즌"> 정규시즌</label>
-      <span class="muted">시즌을 먼저 고른 뒤 파일을 올려 주세요</span>
-      <button class="btn line sm" id="tplBtn" style="margin-left:auto">업로드 양식 받기</button></div>
+      <span class="muted">시즌을 먼저 고른 뒤 파일을 올려 주세요</span></div>
     <div class="drop" id="drop">여기로 파일을 끌어오거나 눌러서 선택<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
   </div>
   <div class="card" id="pv" style="display:none">
@@ -208,6 +208,19 @@ select.pay.paid{color:#15803d}
     <div class="stats" id="pvSum"></div>
     <div id="pvDetail"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="saveBtn">저장</button><span class="muted" id="saveMsg"></span></div>
+  </div>
+  <div class="card" id="payCard">
+    <h3>미납자 명단 업로드 (단체복비 · 교재비 · 콘텐츠비)</h3>
+    <p class="muted" style="margin-top:0">DSA <b>미납자 명단</b> 엑셀을 그대로 올리세요. 미납상세(또는 발급계좌·미납액)를 보고 단체복비·교재비·콘텐츠비를 구분합니다.<br>
+    · 명단에 있는 수험번호 = <b>미납</b>, 없는 학생 = <b>완납</b> · 발급계좌가 비어 있는 줄은 무시(미납 아님)<br>
+    · 파일에 나온 항목만 바꿉니다(단체복 명단만 올리면 단체복비만 바뀜). 계좌·금액·연락처는 저장하지 않습니다.</p>
+    <div class="drop" id="payDrop">미납자 명단 파일을 끌어오거나 눌러서 선택<input type="file" id="payFile" accept=".xlsx,.xls,.csv" hidden></div>
+    <div id="payPv" style="display:none;margin-top:12px">
+      <div class="row" id="paySeas" style="margin-bottom:8px"></div>
+      <div class="tblwrap" style="max-height:none"><table id="payTbl"></table></div>
+      <div id="payNote" class="muted" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="paySave">반영</button><span class="muted" id="payMsg"></span></div>
+    </div>
   </div>
   <div class="card row" id="teachCard">
     <div><h3 style="margin:0 0 4px">담임 설정</h3><span class="muted">반·그룹별 학과담임·생활담임·강의실을 정하면 입소 화면·영수증·현황에 자동으로 표시됩니다.</span></div>
@@ -282,7 +295,7 @@ const FIELDS = [
   ['단체복','단체복 사이즈',/^(단체복.*(치수|사이즈).*|단체복사이즈)$/,'납부'],
   ['후드집업','후드집업 사이즈',/^후드집업.*$/,'납부'],
 ];
-const BASE = { exam:/^수험번호$/, gender:/^성별$/, name:/^(이름|성명)$/, ban:/^반$/, group:/^그룹$/, sid:/^학번$/, school:/^(출신학교|출신고|출신고교|학교)$/ };
+const BASE = { exam:/^수험번호$/, status:/^상태$/, gender:/^성별$/, name:/^(이름|성명)$/, ban:/^반$/, group:/^그룹$/, sid:/^학번$/, school:/^(출신학교|출신고|출신고교|학교)$/ };
 
 /* ───────── 유틸 ───────── */
 const $ = s => document.querySelector(s);
@@ -363,7 +376,8 @@ function renderAll(){
   const L=live(selSeason), n=L.filter(entered).length;
   $('#mini').innerHTML = L.length ? `<div class="bigsum">${esc(selSeason)} 총 <b>${L.length}</b>명 중 <b class="no">${L.length-n}</b>명 미입소 <span>(입소 ${n}명)</span></div>` : `<div class="bigsum muted">${esc(selSeason)} 명단이 없습니다</div>`;
   const up=(META&&META.uploads)||{};
-  $('#upInfo').innerHTML = '마지막 업로드 · ' + SEASONS.map(s=>`${s} <b>${esc(up[s]||'-')}</b>`).join(' · ');
+  const pu=(META&&META.payUploads)||{};
+  $('#upInfo').innerHTML = '마지막 업로드 · ' + SEASONS.map(s=>`${s} <b>${esc(up[s]||'-')}</b>`).join(' · ') + (Object.keys(pu).length?'<br>미납 명단 · '+PAYK.filter(k=>pu[k]).map(k=>`${k} <b>${esc(pu[k])}</b>`).join(' · '):'');
   renderStat();
   if(curView){ const r=ALL.find(x=>x.id===curView.id); if(r) curView=r; }
 }
@@ -679,6 +693,78 @@ $('#xlsBtn').onclick=()=>{
   XLSX.writeFile(wb,`${stamp()}_${selSeason} 입소 현황.xlsx`);
 };
 
+/* ───────── 미납자 명단 ───────── */
+const PAY_SEASON = v => /윈터/.test(v)?'윈터스쿨' : /zero|제로/i.test(v)?'시즌ZERO' : /정규/.test(v)?'정규시즌' : '';
+const PAY_TYPE = t => /단체복/.test(t)?'단체복비' : /교재/.test(t)?'교재비' : /콘텐츠|컨텐츠/.test(t)?'콘텐츠비' : '';
+const PAY_BY_AMOUNT = {108000:'단체복비',181000:'단체복비',240000:'교재비',120000:'교재비',76000:'콘텐츠비'};
+let PAYPLAN=null;
+$('#payDrop').onclick=()=>$('#payFile').click();
+$('#payDrop').ondragover=e=>{e.preventDefault();$('#payDrop').classList.add('over');};
+$('#payDrop').ondragleave=()=>$('#payDrop').classList.remove('over');
+$('#payDrop').ondrop=e=>{e.preventDefault();$('#payDrop').classList.remove('over'); if(e.dataTransfer.files[0]) readPay(e.dataTransfer.files[0]);};
+$('#payFile').onchange=()=>{ if($('#payFile').files[0]) readPay($('#payFile').files[0]); $('#payFile').value=''; };
+function readPay(file){
+  const rd=new FileReader();
+  rd.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array'}); const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    const hi=rows.slice(0,10).findIndex(r=>r.some(c=>norm(c)==='수험번호'));
+    if(hi<0){ alert('수험번호 열을 찾지 못했습니다. DSA 미납자 명단 파일을 올려 주세요.'); return; }
+    const H=rows[hi].map(norm), col=n=>H.findIndex(h=>h===n);
+    const cE=col('수험번호'), cC=col('과정')>=0?col('과정'):col('학과'), cD=col('미납상세'), cA=col('발급계좌'), cM=col('미납액');
+    const unpaid={}, skipped=[], seasonsIn=new Set(), typesIn=new Set(); let noType=0;
+    rows.slice(hi+1).forEach(r=>{
+      const exam=digits(r[cE]); if(!exam) return;
+      const sea=PAY_SEASON(String(r[cC]||'')); if(sea) seasonsIn.add(sea);
+      const det=String(cD>=0?r[cD]:''), acc=String(cA>=0?r[cA]:'').trim(), amt=+digits(cM>=0?r[cM]:'');
+      // 항목 구분: 발급계좌(예: '컨텐츠 계좌(…), 교재 계좌(…)')가 가장 정확 → 없으면 미납상세 → 미납액
+      let types=[...new Set(acc.split(/[,\n]/).map(PAY_TYPE).filter(Boolean))];
+      if(!types.length) types=[...new Set(det.split(/[,\n\/]/).map(x=>PAY_TYPE(x.split(':')[0])).filter(Boolean))];
+      if(!types.length && PAY_BY_AMOUNT[amt]) types=[PAY_BY_AMOUNT[amt]];
+      if(!types.length){ noType++; return; }
+      types.forEach(t=>typesIn.add(t));
+      if(!acc){ skipped.push(`${r[col('이름')]||''}(${exam})`); return; }   // 발급계좌 공란 → 미납으로 보지 않음
+      types.forEach(t=>{ (unpaid[t]=unpaid[t]||[]).push({exam, sea}); });
+    });
+    PAYPLAN={file:file.name, unpaid, types:[...typesIn], skipped, noType, seasonsIn};
+    $('#payPv').style.display='';
+    $('#paySeas').innerHTML='<b>반영할 시즌</b>'+SEASONS.map(sea=>`<label class="chip"><input type="checkbox" value="${sea}" ${seasonsIn.has(sea)?'checked':''}> ${sea}</label>`).join('')
+      +`<span class="muted">항목: ${PAYPLAN.types.join(', ')||'없음'}</span>`;
+    $('#paySeas').querySelectorAll('input').forEach(x=>x.onchange=payPreview);
+    payPreview();
+  };
+  rd.readAsArrayBuffer(file);
+}
+function payPreview(){
+  if(!PAYPLAN) return;
+  const seas=[...$('#paySeas').querySelectorAll('input:checked')].map(x=>x.value);
+  let h='<tr><th>시즌</th><th>항목</th><th>미납</th><th>완납</th><th>명단에 없는 수험번호</th></tr>', ops=[];
+  seas.forEach(sea=>{ const L=live(sea); const set=new Set(L.map(r=>String(r.exam)));
+    PAYPLAN.types.forEach(t=>{ const U=new Set((PAYPLAN.unpaid[t]||[]).filter(x=>!x.sea||x.sea===sea).map(x=>x.exam));   // 과정이 이 시즌인 줄만
+      const un=L.filter(r=>U.has(String(r.exam))), pd=L.filter(r=>!U.has(String(r.exam)));
+      const miss=[...U].filter(x=>!set.has(x));
+      un.forEach(r=>ops.push([r.id,t,'미납'])); pd.forEach(r=>ops.push([r.id,t,'완납']));
+      h+=`<tr><td>${sea}</td><td>${t}</td><td class="red">${un.length}명</td><td>${pd.length}명</td><td>${miss.length?esc(miss.slice(0,8).join(', '))+(miss.length>8?' …':''):'-'}</td></tr>`; }); });
+  $('#payTbl').innerHTML = seas.length ? h : '<tr><td class="muted">반영할 시즌을 골라 주세요</td></tr>';
+  $('#payNote').innerHTML = (PAYPLAN.skipped.length?`발급계좌가 비어 있어 미납으로 보지 않은 ${PAYPLAN.skipped.length}명: ${esc(PAYPLAN.skipped.join(', '))}<br>`:'')
+    + (PAYPLAN.noType?`항목(단체복·교재·콘텐츠)을 알 수 없어 건너뛴 줄 ${PAYPLAN.noType}건<br>`:'')
+    + '화면(현황)에서 직접 바꾼 값도 이번 반영 결과로 바뀝니다.';
+  PAYPLAN.ops=ops; $('#paySave').disabled=!ops.length; $('#payMsg').textContent='';
+}
+$('#paySave').onclick=async()=>{
+  if(!PAYPLAN||!PAYPLAN.ops.length) return;
+  const btn=$('#paySave'); btn.disabled=true; $('#payMsg').textContent='반영 중…';
+  try{
+    const ops=PAYPLAN.ops, FP=firebase.firestore.FieldPath;
+    for(let i=0;i<ops.length;i+=400){
+      const b=db.batch(); ops.slice(i,i+400).forEach(([id,t,v])=>b.update(db.collection(COL).doc(id), new FP('pay',t), v));
+      await b.commit(); $('#payMsg').textContent=`반영 중… ${Math.min(i+400,ops.length)}/${ops.length}`;
+    }
+    const nowD=new Date(), stampTxt=`${ymd(nowD)} ${hm(nowD)}`, m={}; PAYPLAN.types.forEach(t=>m[t]=stampTxt);
+    await db.collection(COL).doc('_meta').set({payUploads:m},{merge:true});
+    $('#payMsg').textContent=`반영 완료 (${ops.length}건)`; toast('미납 현황 반영 완료');
+  }catch(e){ $('#payMsg').textContent='반영 실패: '+e.message; btn.disabled=false; }
+};
+
 /* ───────── 담임 설정 (모달) ───────── */
 let tSeason='', tRows=[], tDirty=false;
 const sortBG=(a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.ban).localeCompare(String(b.ban))||String(a.group).localeCompare(String(b.group));
@@ -732,30 +818,6 @@ async function tryPw(){ if(await sha256($('#upPw').value)===PW_HASH) unlockUploa
 $('#upPwBtn').onclick=tryPw;
 $('#upPw').addEventListener('keydown',e=>{ if(e.key==='Enter') tryPw(); });
 
-/* 업로드 양식 */
-const TEMPLATE = ['수험번호','성별','이름','출신학교','반','그룹','학번','L&C','독서실','기숙사','생년월일',
-  '국어선택','수학선택','확률과통계','탐구1','탐구2','과학탐구','통합과학','수학플러스','과학논술','수리논술','한국사',
-  '자율선택1','자율선택2','자율선택3','자율선택4','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈'];
-$('#tplBtn').onclick=()=>{
-  const H=TEMPLATE;
-  const ws=XLSX.utils.aoa_to_sheet([H]); ws['!cols']=H.map(h=>({wch:Math.max(8,h.length*2+2)}));
-  const guide=XLSX.utils.aoa_to_sheet([
-    ['입소 명단 업로드 양식 작성 안내 (윈터스쿨·시즌ZERO·정규시즌 공통)'],[],
-    ['· 첫 번째 시트(명단)에 학생 한 명당 한 줄씩 적습니다. 머리글(1행)은 이름을 바꾸지 마세요.'],
-    ['· 시즌별로 파일을 따로 만들어, 업로드할 때 시즌을 고른 뒤 올립니다.'],
-    ['· 수험번호와 이름은 꼭 있어야 합니다. 쓰지 않는 열은 비워 두거나 지워도 됩니다.'],
-    ['· 단체복·교재비·콘텐츠비 칸에는 완납 또는 미납을 적습니다. (단체복 = 단체복비 납부 여부)'],
-    ['· 출신학교는 동명이인일 때 화면에 함께 표시됩니다.'],
-    ['· 학과담임·생활담임·강의실은 적지 않습니다. 관리 > 담임 설정에서 반·그룹별로 정하면 자동으로 맞춰집니다.'],
-    ['· 이번 파일에 없는 학생은 명단 제외(취소·퇴소)로 처리됩니다. 시즌 전체 명단을 올려 주세요.'],[],
-    ['시즌별로 채울 과목 열'],
-    ['윈터스쿨','확률과통계, 과학탐구, 수학플러스, 자율선택1, 자율선택2'],
-    ['시즌ZERO','L&C, 통합과학, 자율선택1, 자율선택2, 자율선택3, 자율선택4'],
-    ['정규시즌','L&C, 국어선택, 수학선택, 탐구1, 탐구2, 과학논술, 수리논술, 한국사, 자율선택1~3']
-  ]); guide['!cols']=[{wch:14},{wch:90}];
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'명단'); XLSX.utils.book_append_sheet(wb,guide,'작성 안내');
-  XLSX.writeFile(wb,`${stamp()}_입소 명단 업로드 양식.xlsx`);
-};
 const curSeasonUp = () => (document.querySelector('input[name=season]:checked')||{}).value || '';
 const drop=$('#drop'), fileIn=$('#file');
 drop.onclick=()=>fileIn.click();
@@ -763,7 +825,7 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over'); if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);};
 fileIn.onchange=()=>{ if(fileIn.files[0]) readFile(fileIn.files[0]); fileIn.value=''; };
-let PARSED=[], PLAN=null, LASTFILE='';
+let PARSED=[], PLAN=null, LASTFILE='', NOTACTIVE=0;
 document.querySelectorAll('input[name=season]').forEach(x=>x.onchange=()=>{ if(PARSED.length) showPreview(); });
 
 const cellStr = v => v instanceof Date ? `${v.getFullYear()}${pad(v.getMonth()+1)}${pad(v.getDate())}` : String(v ?? '').trim();
@@ -778,7 +840,10 @@ function readFile(f){
     let hi=rows.slice(0,15).findIndex(r=>r.some(c=>BASE.exam.test(norm(c))) && r.some(c=>BASE.name.test(norm(c))));
     if(hi<0){ alert('수험번호·이름 열을 찾지 못했습니다. 정리된 명단 시트를 올려 주세요.'); return; }
     const H=rows[hi].map(norm);
-    const first = re => H.findIndex(h=>h && re.test(h));   // 같은 이름 열이 여러 개면 첫 번째
+    // 같은 이름 열이 여러 개면(DSA 파일의 '확률과통계' 등) 값이 가장 많이 들어 있는 열을 사용
+    const body=rows.slice(hi+1);
+    const first = re => { const c=H.map((h,i)=>h&&re.test(h)?i:-1).filter(i=>i>=0); if(c.length<2) return c.length?c[0]:-1;
+      return c.map(i=>[i,body.filter(r=>String(r[i]??'').trim()!=='').length]).sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0]; };
     const idx={}; for(const [k,re] of Object.entries(BASE)) idx[k]=first(re);
     const fidx={}; FIELDS.forEach(([k,,re])=>{ fidx[k]=first(re); });
     // 독서실 머리글이 없으면(윈터 '번호' 열 등) 값이 '…[Q…]'인 열을 독서실로
@@ -787,10 +852,11 @@ function readFile(f){
       const c=H.findIndex((h,i)=>data.filter(r=>/\[[A-Z]\d/.test(String(r[i]||''))).length>=3);
       if(c>=0) fidx['독서실']=c;
     }
-    PARSED=[];
+    PARSED=[]; NOTACTIVE=0;
     rows.slice(hi+1).forEach(r=>{
       const exam=digits(r[idx.exam]), name=cellStr(r[idx.name]);
       if(!exam || !name) return;
+      if(idx.status>=0){ const st=cellStr(r[idx.status]); if(st && !/재원/.test(st)){ NOTACTIVE++; return; } }   // 퇴원·취소 등은 명단 제외
       const f={}; FIELDS.forEach(([k])=>{ if(fidx[k]>=0) f[k]=cellStr(r[fidx[k]]); });
       PARSED.push({ exam, name, school:idx.school>=0?cellStr(r[idx.school]):'', gender:cellStr(r[idx.gender]), ban:cellStr(r[idx.ban]), group:cellStr(r[idx.group]), sid:cellStr(r[idx.sid]), f });
     });
@@ -833,6 +899,7 @@ function showPreview(){
   PLAN.warn=[wrongMsg,warnMsg].filter(Boolean).join(' ');
   if(PLAN.warn) h+=`<div style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:10px 12px;font-weight:600;margin-bottom:8px">⚠ ${esc(PLAN.warn)}</div>`;
   if(dup) h+=`<p class="muted">파일 안에 같은 수험번호가 ${dup}건 더 있어 아래쪽 줄을 사용합니다.</p>`;
+  if(NOTACTIVE) h+=`<p class="muted">상태가 '재원'이 아닌 ${NOTACTIVE}명은 읽지 않았습니다(명단 제외 대상).</p>`;
   h+=tbl('정보 변경',['반','이름','수험번호','바뀐 항목'], PLAN.change.map(({r,d})=>`<tr><td>${esc(r.ban)}</td><td>${esc(r.name)}</td><td>${esc(r.exam)}</td><td class="l">${esc(d.join(', '))}</td></tr>`));
   h+=tbl('명단 제외',['반','이름','수험번호','상태'], PLAN.gone.map(o=>`<tr><td>${esc(o.ban)}</td><td>${esc(o.name)}</td><td>${esc(o.exam)}</td><td>${entered(o)?'<span class="badge b-ok">입소했던 학생</span>':'미입소'}</td></tr>`));
   h+=tbl('복구',['반','이름','수험번호'], PLAN.restore.map(({r})=>`<tr><td>${esc(r.ban)}</td><td>${esc(r.name)}</td><td>${esc(r.exam)}</td></tr>`));
