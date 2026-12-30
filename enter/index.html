@@ -120,7 +120,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261230_14:33</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261230_14:39</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -195,7 +195,8 @@ select.pay.paid{color:#15803d}
       <label class="chip"><input type="radio" name="season" value="윈터스쿨"> 윈터스쿨</label>
       <label class="chip"><input type="radio" name="season" value="시즌ZERO"> 시즌ZERO</label>
       <label class="chip"><input type="radio" name="season" value="정규시즌"> 정규시즌</label>
-      <span class="muted">시즌을 먼저 고른 뒤 파일을 올려 주세요</span></div>
+      <span class="muted">시즌을 먼저 고른 뒤 파일을 올려 주세요</span>
+      <button class="btn line sm" id="tplBtn" style="margin-left:auto">선택한 시즌 업로드 양식 받기</button></div>
     <div class="drop" id="drop">여기로 파일을 끌어오거나 눌러서 선택<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
   </div>
   <div class="card" id="pv" style="display:none">
@@ -704,6 +705,30 @@ async function tryPw(){ if(await sha256($('#upPw').value)===PW_HASH) unlockUploa
 $('#upPwBtn').onclick=tryPw;
 $('#upPw').addEventListener('keydown',e=>{ if(e.key==='Enter') tryPw(); });
 
+/* 업로드 양식 */
+const TEMPLATE = {
+  '윈터스쿨': ['수험번호','성별','이름','출신학교','학과담임','생활담임','반','그룹','학번','독서실','기숙사','강의실','생년월일','수학선택','과학탐구','수학플러스','자율선택','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈'],
+  '시즌ZERO': ['수험번호','성별','이름','출신학교','L&C','생활담임','반','그룹','학번','독서실','기숙사','강의실','생년월일','국어선택','수학선택','탐구','국어플러스','수학플러스1','수학플러스2','자율선택1','자율선택2','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈'],
+  '정규시즌': ['수험번호','성별','이름','출신학교','L&C','생활담임','반','그룹','학번','독서실','기숙사','강의실','생년월일','국어선택','수학선택','탐구1','탐구2','과학논술','수리논술','한국사','F1','F2','F3','단체복','교재비','콘텐츠비','단체복사이즈','후드집업사이즈']
+};
+$('#tplBtn').onclick=()=>{
+  const sea=curSeasonUp(); if(!sea){ alert('양식을 받을 시즌(윈터스쿨/시즌ZERO/정규시즌)을 먼저 골라 주세요.'); return; }
+  const H=TEMPLATE[sea];
+  const ws=XLSX.utils.aoa_to_sheet([H]); ws['!cols']=H.map(h=>({wch:Math.max(8,h.length*2+2)}));
+  const guide=XLSX.utils.aoa_to_sheet([
+    [`${sea} 입소 명단 업로드 양식 작성 안내`],[],
+    ['· 첫 번째 시트(명단)에 학생 한 명당 한 줄씩 적습니다. 머리글(1행)은 이름을 바꾸지 마세요.'],
+    ['· 수험번호와 이름은 꼭 있어야 합니다. 수험번호로 학생을 맞추고, QR을 찍으면 수험번호로 찾습니다.'],
+    ['· 열 순서는 바뀌어도 되고, 쓰지 않는 열은 지우거나 비워 둬도 됩니다.'],
+    ['· 단체복·교재비·콘텐츠비 칸에는 완납 또는 미납을 적습니다. (단체복 = 단체복비 납부 여부)'],
+    ['· 출신학교는 동명이인일 때 화면에 함께 표시됩니다.'],
+    [sea==='윈터스쿨' ? '· 학과담임·생활담임은 관리 > 담임 설정에서 반·그룹별로 정하면 그 값이 우선 적용됩니다.' : '· 생활담임은 관리 > 담임 설정에서 그룹별로 정하면 그 값이 우선 적용됩니다. L&C는 이 파일 값을 씁니다.'],
+    ['· 이번 파일에 없는 학생은 명단 제외(취소·퇴소)로 처리됩니다. 시즌 전체 명단을 올려 주세요.'],
+    ['· 시트에 다른 표가 있으면 첫 번째 시트에 명단만 남겨 주세요.']
+  ]); guide['!cols']=[{wch:100}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'명단'); XLSX.utils.book_append_sheet(wb,guide,'작성 안내');
+  XLSX.writeFile(wb,`${stamp()}_${sea} 입소 명단 업로드 양식.xlsx`);
+};
 const curSeasonUp = () => (document.querySelector('input[name=season]:checked')||{}).value || '';
 const drop=$('#drop'), fileIn=$('#file');
 drop.onclick=()=>fileIn.click();
