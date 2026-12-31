@@ -131,7 +131,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261231_13:21</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261231_18:04</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -198,7 +198,7 @@ select.pay.paid{color:#15803d}
   <div id="upBody" style="display:none">
   <div class="card">
     <h3>입소 명단 엑셀 업로드</h3>
-    <p class="muted" style="margin-top:0">DSA에서 받은 <b>원생 마스터 다운</b> 엑셀을 그대로 올리세요. 필요한 항목(이름·반·그룹·학번·기숙사·L&amp;C·선택과목·생년월일·출신학교 등)만 읽고, 주소·연락처·보호자 정보는 저장하지 않습니다.<br>
+    <p class="muted" style="margin-top:0">업로드 양식: <b>교무업무 → 원생마스터 조회</b>에서 <b>"인적 사항 숨김"</b> 체크 해제 후 다운로드한 엑셀을 그대로 업로드<br>
     · 같은 시즌 안에서 수험번호로 학생을 맞춥니다. 상태가 '재원'이 아닌 학생은 명단 제외로 처리합니다.<br>
     · 없던 학생은 <b>새로 추가</b> · 정보가 바뀐 학생은 <b>올린 파일 내용으로 변경</b> · 같으면 <b>건너뜀</b><br>
     · 이번 파일에 없는 학생은 <b>명단 제외</b>(취소·퇴소로 간주, 다시 파일에 들어오면 복구)<br>
@@ -231,13 +231,22 @@ select.pay.paid{color:#15803d}
   </div>
   <div class="card" id="sizeCard">
     <h3>단체복 사이즈 업로드</h3>
-    <p class="muted" style="margin-top:0">수험번호 · 단체복 사이즈(상/하의 SET) · 단체복 사이즈(후드집업) 열이 있는 파일을 올리세요. 수험번호로 학생을 찾아 영수증의 단체복사이즈·후드집업사이즈에 넣습니다.<br>
-    · 파일에 없는 학생의 사이즈는 그대로 둡니다 · 원생 명단을 다시 올려도 사이즈는 유지됩니다.</p>
+    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 단체복 사이즈(상/하의 SET) · 단체복 사이즈(후드집업)</b><br>· 수험번호로 학생을 찾아 영수증의 단체복사이즈·후드집업사이즈에 넣습니다 · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
     <div class="drop" id="sizeDrop">단체복 사이즈 파일을 끌어오거나 눌러서 선택<input type="file" id="sizeFile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
     <div id="sizePv" style="display:none;margin-top:12px">
       <div class="tblwrap" style="max-height:none"><table id="sizeTbl"></table></div>
       <div id="sizeNote" class="muted" style="margin-top:6px"></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="sizeSave">반영</button><span class="muted" id="sizeMsg"></span></div>
+    </div>
+  </div>
+  <div class="card" id="roomCard">
+    <h3>독서실 · 기숙사 배정 업로드</h3>
+    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 독서실 동 · 층 · 번호 · 기숙사</b><br>· 영수증의 독서실(층-구역-번호)에 <b>L층-[Q1-1]-56번</b> 형식, 기숙사에 기숙사 칸 값을 넣습니다 · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
+    <div class="drop" id="roomDrop">독서실 배정 파일을 끌어오거나 눌러서 선택<input type="file" id="roomFile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+    <div id="roomPv" style="display:none;margin-top:12px">
+      <div class="tblwrap" style="max-height:none"><table id="roomTbl"></table></div>
+      <div id="roomNote" class="muted" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="roomSave">반영</button><span class="muted" id="roomMsg"></span></div>
     </div>
   </div>
   <div class="card row" id="rcptCard">
@@ -393,6 +402,7 @@ function withTeachers(r){
   if(r.season==='윈터스쿨'){ const hr=teacherRow(r,'homeroom'); if(hr) f['LC']=hr.homeroom; }
   Object.entries(r.pay||{}).forEach(([k,v])=>{ if(v) f[k]=v; });   // 현황에서 바꾼 납부 상태
   Object.entries(r.size||{}).forEach(([k,v])=>{ if(v) f[k]=v; });  // 단체복 사이즈 업로드 값
+  Object.entries(r.room||{}).forEach(([k,v])=>{ if(v) f[k]=v; });  // 독서실·기숙사 배정 업로드 값
   return {...r, f};
 }
 const lcLabel = r => r.season==='윈터스쿨' ? '학과담임' : 'L&C';
@@ -845,53 +855,64 @@ $('#paySave').onclick=async()=>{
 };
 
 /* ───────── 단체복 사이즈 업로드 ───────── */
-let SIZEPLAN=null;
-$('#sizeDrop').onclick=()=>$('#sizeFile').click();
-$('#sizeDrop').ondragover=e=>{e.preventDefault();$('#sizeDrop').classList.add('over');};
-$('#sizeDrop').ondragleave=()=>$('#sizeDrop').classList.remove('over');
-$('#sizeDrop').ondrop=e=>{e.preventDefault();$('#sizeDrop').classList.remove('over'); if(e.dataTransfer.files[0]) readSize(e.dataTransfer.files[0]);};
-$('#sizeFile').onchange=()=>{ if($('#sizeFile').files[0]) readSize($('#sizeFile').files[0]); $('#sizeFile').value=''; };
-function readSize(file){
-  const rd=new FileReader();
+/* 업로드 종류: 단체복 사이즈(size) · 독서실/기숙사 배정(room) — 수험번호로 맞춰 학생 문서의 해당 필드에만 저장 */
+const EXTRA = {
+  size:{ label:'단체복 사이즈', pick:H=>{ const cH=H.findIndex(h=>/후드/.test(h)), cS=H.findIndex((h,i)=>i!==cH && /단체복|상\/?하의/.test(h) && !/후드/.test(h));
+      return (cS<0&&cH<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; if(g(cS)) v['단체복']=g(cS); if(g(cH)) v['후드집업']=g(cH); return v; }; } },
+  room:{ label:'독서실·기숙사 배정', pick:H=>{ const cD=H.findIndex(h=>/독서실/.test(h)), cF=H.findIndex(h=>h==='층'), cN=H.findIndex(h=>h==='번호'||h==='좌석번호'), cR=H.findIndex(h=>/^기숙사/.test(h));
+      return (cD<0&&cR<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; const seat=[g(cF)&&g(cF)+'층', g(cD)&&'['+g(cD)+']', g(cN)&&g(cN)+'번'].filter(Boolean).join('-'); if(seat) v['독서실']=seat; if(g(cR)) v['기숙사']=g(cR); return v; }; } }
+};
+const EXPLAN={};
+Object.keys(EXTRA).forEach(kind=>{
+  const P=id=>$('#'+kind+id);
+  P('Drop').onclick=()=>P('File').click();
+  P('Drop').ondragover=e=>{e.preventDefault();P('Drop').classList.add('over');};
+  P('Drop').ondragleave=()=>P('Drop').classList.remove('over');
+  P('Drop').ondrop=e=>{e.preventDefault();P('Drop').classList.remove('over'); if(e.dataTransfer.files[0]) readExtra(kind,e.dataTransfer.files[0]);};
+  P('File').onchange=()=>{ if(P('File').files[0]) readExtra(kind,P('File').files[0]); P('File').value=''; };
+  P('Save').onclick=()=>saveExtra(kind);
+});
+function readExtra(kind, file){
+  const C=EXTRA[kind], P=id=>$('#'+kind+id), rd=new FileReader();
   rd.onload=e=>{
     let rows;
     if(/\.txt$/i.test(file.name)){ const wb=XLSX.read(new TextDecoder('utf-8').decode(e.target.result),{type:'string',FS:'\t'}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}); }
     else { const wb=XLSX.read(e.target.result,{type:'array'}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}); }
     const hi=rows.slice(0,10).findIndex(r=>r.some(c=>norm(c)==='수험번호'));
     if(hi<0){ alert('수험번호 열을 찾지 못했습니다.'); return; }
-    const H=rows[hi].map(norm);
-    const cE=H.findIndex(h=>h==='수험번호'), cH=H.findIndex(h=>/후드/.test(h)), cS=H.findIndex((h,i)=>i!==cH && /단체복|상\/?하의/.test(h) && !/후드/.test(h));
-    if(cS<0 && cH<0){ alert('단체복 사이즈 열을 찾지 못했습니다.'); return; }
+    const H=rows[hi].map(norm), cE=H.findIndex(h=>h==='수험번호'), get=C.pick(H);
+    if(!get){ alert(`${C.label} 열을 찾지 못했습니다. 양식을 확인해 주세요.`); return; }
     const byExam=new Map(); ALL.filter(r=>!r.cancelled).forEach(r=>{ const k=String(r.exam); if(!byExam.has(k)) byExam.set(k,[]); byExam.get(k).push(r); });
-    const ops=[], miss=[], cnt={}; let same=0;
+    const ops=[], miss=[], cnt={}; let same=0, sample='';
     rows.slice(hi+1).forEach(r=>{
       const exam=digits(r[cE]); if(!exam) return;
-      const v={}; if(cS>=0 && String(r[cS]).trim()) v['단체복']=String(r[cS]).trim(); if(cH>=0 && String(r[cH]).trim()) v['후드집업']=String(r[cH]).trim();
-      if(!Object.keys(v).length) return;
+      const v=get(r); if(!Object.keys(v).length) return;
+      if(!sample) sample=Object.entries(v).map(([k,x])=>`${k} ${x}`).join(' · ');
       const st=byExam.get(exam); if(!st){ miss.push(exam); return; }
-      st.forEach(x=>{ const cur=x.size||{}; if(Object.keys(v).every(k=>cur[k]===v[k])){ same++; return; }
+      st.forEach(x=>{ const cur=x[kind]||{}; if(Object.keys(v).every(k=>cur[k]===v[k])){ same++; return; }
         ops.push([x.id,v]); cnt[x.season]=(cnt[x.season]||0)+1; });
     });
-    SIZEPLAN={ops};
-    $('#sizePv').style.display='';
-    $('#sizeTbl').innerHTML='<tr><th>시즌</th><th>반영할 학생</th></tr>'+(Object.keys(cnt).length?Object.entries(cnt).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}명</td></tr>`).join(''):'<tr><td colspan="2" class="muted">바뀔 내용이 없습니다</td></tr>');
-    $('#sizeNote').innerHTML=(same?`이미 같은 사이즈 ${same}명<br>`:'')+(miss.length?`<span class="red">명단에 없는 수험번호 ${miss.length}건: ${esc(miss.slice(0,15).join(', '))}${miss.length>15?' …':''}</span>`:'');
-    $('#sizeSave').disabled=!ops.length; $('#sizeMsg').textContent='';
+    EXPLAN[kind]={ops};
+    P('Pv').style.display='';
+    P('Tbl').innerHTML='<tr><th>시즌</th><th>반영할 학생</th></tr>'+(Object.keys(cnt).length?Object.entries(cnt).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}명</td></tr>`).join(''):'<tr><td colspan="2" class="muted">바뀔 내용이 없습니다</td></tr>');
+    P('Note').innerHTML=(sample?`예시: ${esc(sample)}<br>`:'')+(same?`이미 같은 값 ${same}명<br>`:'')+(miss.length?`<span class="red">명단에 없는 수험번호 ${miss.length}건: ${esc(miss.slice(0,15).join(', '))}${miss.length>15?' …':''}</span>`:'');
+    P('Save').disabled=!ops.length; P('Msg').textContent='';
   };
   rd.readAsArrayBuffer(file);
 }
-$('#sizeSave').onclick=async()=>{
-  if(!SIZEPLAN||!SIZEPLAN.ops.length) return;
-  const btn=$('#sizeSave'); btn.disabled=true; $('#sizeMsg').textContent='반영 중…';
+async function saveExtra(kind){
+  const plan=EXPLAN[kind], P=id=>$('#'+kind+id);
+  if(!plan||!plan.ops.length) return;
+  P('Save').disabled=true; P('Msg').textContent='반영 중…';
   try{
-    const ops=SIZEPLAN.ops, FP=firebase.firestore.FieldPath;
+    const ops=plan.ops, FP=firebase.firestore.FieldPath;
     for(let i=0;i<ops.length;i+=400){
-      const b=db.batch(); ops.slice(i,i+400).forEach(([id,v])=>{ const args=[]; Object.entries(v).forEach(([k,x])=>args.push(new FP('size',k),x)); b.update(db.collection(COL).doc(id), ...args); });
-      await b.commit(); $('#sizeMsg').textContent=`반영 중… ${Math.min(i+400,ops.length)}/${ops.length}`;
+      const b=db.batch(); ops.slice(i,i+400).forEach(([id,v])=>{ const args=[]; Object.entries(v).forEach(([k,x])=>args.push(new FP(kind,k),x)); b.update(db.collection(COL).doc(id), ...args); });
+      await b.commit(); P('Msg').textContent=`반영 중… ${Math.min(i+400,ops.length)}/${ops.length}`;
     }
-    $('#sizeMsg').textContent=`반영 완료 (${ops.length}명)`; toast('단체복 사이즈 반영 완료');
-  }catch(e){ $('#sizeMsg').textContent='반영 실패: '+e.message; btn.disabled=false; }
-};
+    P('Msg').textContent=`반영 완료 (${ops.length}명)`; toast(`${EXTRA[kind].label} 반영 완료`);
+  }catch(e){ P('Msg').textContent='반영 실패: '+e.message; P('Save').disabled=false; }
+}
 
 /* ───────── 영수증 양식 (모달) ───────── */
 let rSeason='', rDirty=false, rTimer=null;
