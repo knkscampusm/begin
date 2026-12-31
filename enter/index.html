@@ -139,7 +139,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_21:35</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_21:44</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -420,7 +420,8 @@ function withTeachers(r){
   if(r.season==='윈터스쿨'){ const hr=teacherRow(r,'homeroom'); if(hr) f['LC']=hr.homeroom; }
   Object.entries(r.pay||{}).forEach(([k,v])=>{ if(v) f[k]=v; });   // 현황에서 바꾼 납부 상태
   Object.entries(r.size||{}).forEach(([k,v])=>{ if(v) f[k]=v; });  // 단체복 사이즈 업로드 값
-  if(r.room&&r.room['독서실']) f['독서실']=r.room['독서실'];  // 독서실 배정 업로드 값 (기숙사는 원생 마스터 값 사용)
+  if(r.room&&r.room['독서실']) f['독서실']=r.room['독서실'];
+  if(f['독서실']) f['독서실']=normSeat(f['독서실']);  // 독서실 배정 업로드 값 (기숙사는 원생 마스터 값 사용)
   return {...r, f};
 }
 const lcLabel = r => r.season==='윈터스쿨' ? '학과담임' : 'L&C';
@@ -909,11 +910,24 @@ $('#paySave').onclick=async()=>{
 
 /* ───────── 단체복 사이즈 업로드 ───────── */
 /* 업로드 종류: 단체복 사이즈(size) · 독서실/기숙사 배정(room) — 수험번호로 맞춰 학생 문서의 해당 필드에만 저장 */
+/* 독서실 표기: Q1-4는 L층, 나머지 Q1-*는 Q동, 그 외는 파일의 층 — 예전 형식으로 저장된 값도 화면에서 새 규칙으로 바꿔 보여줌 */
+function seatText(zone, floor, num){
+  zone=String(zone||'').trim(); floor=String(floor||'').trim().replace(/층$/,''); num=String(num||'').trim().replace(/번$/,'');
+  const flr=/^Q1-4$/i.test(zone)?'L층':/^Q1-/i.test(zone)?'Q동':(floor?floor+'층':'');
+  return [flr, zone&&'['+zone+']', num&&num+'번'].filter(Boolean).join('-');
+}
+function normSeat(v){
+  const t=String(v||'').trim(); let m;
+  if((m=t.match(/^(?:Q동\s*)?(?:([^\s\[\-]+)층)?-?\[([^\]]+)\]-?(\d+)번?$/))) return seatText(m[2], m[1], m[3]);   // L층-[Q1-1]-74번
+  if((m=t.match(/^([^\s\-]+)-(Q\d+-\d+)-(\d+)$/i))) return seatText(m[2], m[1], m[3]);                              // L-Q1-1-55
+  if((m=t.match(/(?:^|\s)([^\s\[]+)층\s*\[(Q\d+-\d+)-(\d+)\]$/i))) return seatText(m[2], m[1], m[3]);           // 원생 마스터: Q동 L층[Q1-1-158], 강의동 3층[Q3-5-386]
+  return v;
+}
 const EXTRA = {
   size:{ label:'단체복 사이즈', pick:H=>{ const cH=H.findIndex(h=>/후드/.test(h)), cS=H.findIndex((h,i)=>i!==cH && /단체복|상\/?하의/.test(h) && !/후드/.test(h));
       return (cS<0&&cH<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; if(g(cS)) v['단체복']=g(cS); if(g(cH)) v['후드집업']=g(cH); return v; }; } },
   room:{ label:'독서실 배정', pick:H=>{ const cD=H.findIndex(h=>/독서실/.test(h)), cF=H.findIndex(h=>h==='층'), cN=H.findIndex(h=>h==='번호'||h==='좌석번호');
-      return (cD<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; const zone=g(cD), flr=/^Q1-4$/i.test(zone) ? 'L층' : /^Q1-/i.test(zone) ? 'Q동' : (g(cF) ? String(g(cF)).replace(/층$/,'')+'층' : ''); const seat=[flr, zone&&'['+zone+']', g(cN)&&g(cN)+'번'].filter(Boolean).join('-'); if(seat) v['독서실']=seat; return v; }; } }
+      return (cD<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; const seat=seatText(g(cD), g(cF), g(cN)); if(seat) v['독서실']=seat; return v; }; } }
 };
 const EXPLAN={};
 Object.keys(EXTRA).forEach(kind=>{
