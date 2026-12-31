@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>강남대성기숙 의대관 · 시즌 ZERO 성적순 전형 대기</title>
+<title>강남대성기숙 의대관 · 시즌ZERO 성적순 전형 대기</title>
 <script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -77,8 +77,8 @@
     <div class="top-bar"></div>
     <div class="card head">
       <div class="s-title">강남대성기숙 의대관</div>
-      <div class="s-desc">강남대성기숙 의대관 시즌 ZERO 성적순 전형에 지원해 주셔서 감사합니다.<br>
-      이번 시즌 ZERO 성적순 전형의 높은 경쟁률로 인해 <b>대기자</b>가 되셨음을 안내드립니다.<br>
+      <div class="s-desc">강남대성기숙 의대관 시즌ZERO 성적순 전형에 지원해 주셔서 감사합니다.<br>
+      이번 시즌ZERO 성적순 전형의 높은 경쟁률로 인해 <b>대기자</b>가 되셨음을 안내드립니다.<br>
       대기 희망 여부를 선택해 주세요.</div>
     </div>
     <div class="card">
@@ -111,7 +111,7 @@
 
 <!-- ───────── 관리자 화면 ───────── -->
 <div id="admin" class="hide">
-  <h1>시즌 ZERO 성적순 전형 대기자 관리</h1>
+  <h1>시즌ZERO 성적순 전형 대기자 관리</h1>
   <div class="muted">명단 업로드 창에서 엑셀을 올리고, 같은 창에서 문자 발송용 엑셀을 받습니다. 응답은 실시간으로 반영됩니다.</div>
   <div class="bar">
     <button class="btn line" id="btn-upload">명단 업로드</button>
@@ -179,8 +179,8 @@ const BASE_URL = location.origin + location.pathname.replace(/index\.html$/,'');
 const RESP = { wait:'대기 희망', cancel:'대기 희망 안 함' };
 const DEFAULT_SMS = `[강남대성기숙 의대관]
 안녕하세요
-강남대성기숙 의대관 시즌 ZERO 성적순 전형에 지원해 주셔서 감사합니다.
-{필드2}(수험번호 {필드1}) 학생은 이번 시즌 ZERO 성적순 전형의 높은 경쟁률로 인해 “대기자”가 되셨음을 안내드립니다.
+강남대성기숙 의대관 시즌ZERO 성적순 전형에 지원해 주셔서 감사합니다.
+{필드2}(수험번호 {필드1}) 학생은 이번 시즌ZERO 성적순 전형의 높은 경쟁률로 인해 “대기자”가 되셨음을 안내드립니다.
 
 오늘(12/26) 홈페이지 합격자 조회 시 불합격으로 안내되오나, 이 문자를 수신하신 경우 대기자에 해당 되십니다.
 
@@ -234,7 +234,7 @@ async function studentMode(){
       });
       $('#s-form').classList.add('hide'); $('#s-done').classList.remove('hide');
       $('#s-done-desc').innerHTML = c.value === 'wait'
-        ? '대기 희망으로 접수되었습니다.<br>대기 순번에 따라 충원 시 별도로 안내드리겠습니다.<br>감사합니다.'
+        ? '대기 희망으로 접수되었습니다.<br>여석이 발생하는 경우 별도 문자로 안내드리겠습니다.<br>감사합니다.'
         : '대기 희망 안 함으로 접수되었습니다.<br>지원해 주셔서 감사합니다.';
       window.scrollTo({top:0,behavior:'smooth'});
     }catch(e){ alert('제출에 실패했습니다. 잠시 후 다시 시도해 주세요.\n(' + e.message + ')'); btn.disabled = false; btn.textContent = '제출'; }
