@@ -139,7 +139,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_21:44</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_22:01</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -477,7 +477,8 @@ function cleanText(text){
    **굵게** · __밑줄__ · [[큰 글씨]] · 줄 맨 앞 ? = 값이 비면 그 줄 생략 · 앞 공백은 들여쓰기 */
 const PAY_LINES = '단체복/교재/콘텐츠 납부여부 :\n   [{단체복비}] / [{교재비}] / [{콘텐츠비}]\n※ 미납이신 경우 로비(L층) 행정실 수납처에\n   방문하여 결제 부탁드립니다.';
 const DEFAULT_TPL = {
-'윈터스쿨': `이름(학번) : {이름} ({학번})
+'윈터스쿨': `**[{연도}년 윈터스쿨 학생 정보]**
+이름(학번) : {이름} ({학번})
 생년월일 : {생년월일}
 반,그룹 : 윈터스쿨 {반}반 {그룹} (강의실 : {강의실})
 학과담임 : {학과담임}T / 생활담임 : {생활담임}T
@@ -485,7 +486,6 @@ const DEFAULT_TPL = {
 독서실(층-구역-번호) : {독서실}
 ---
 확률과통계 : {확률과통계}
-탐구선택 : {탐구선택}
 수학플러스 : {수학플러스}
 자율선택1 : {자율선택1}
 자율선택2 : {자율선택2}
