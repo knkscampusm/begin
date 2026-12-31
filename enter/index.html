@@ -132,7 +132,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261231_18:12</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_18:16</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -421,6 +421,7 @@ function pickSeason(){
 function setSeason(s){ selSeason=s; try{localStorage.setItem('entrySeason',s);}catch(e){} renderAll(); }
 
 /* ───────── 탭 ───────── */
+$('#homeLink').onclick=()=>document.querySelector('.tabs button[data-tab=scan]').click();
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.tab));
