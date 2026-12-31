@@ -135,7 +135,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_21:14</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_21:22</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -244,8 +244,8 @@ select.pay.paid{color:#15803d}
     </div>
   </div>
   <div class="card" id="roomCard">
-    <h3>독서실 · 기숙사 배정 업로드</h3>
-    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 독서실 동 · 층 · 번호 · 기숙사</b><br>· 영수증의 독서실(층-구역-번호)에 <b>L층-[Q1-1]-56번</b> 형식(L층은 앞에 Q동: <b>Q동 L층-[Q1-1]-56번</b>), 기숙사에 기숙사 칸 값을 넣습니다 · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
+    <h3>독서실 배정 업로드</h3>
+    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 독서실 동 · 층 · 번호</b><br>· 영수증의 독서실(층-구역-번호)에 <b>층-[구역]-번호번</b> 형식 · Q1-4 구역만 <b>L층-[Q1-4]-12번</b>, 나머지 Q1- 구역은 층과 상관없이 <b>Q동-[Q1-1]-56번</b> · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
     <div class="drop" id="roomDrop">독서실 배정 파일을 끌어오거나 눌러서 선택<input type="file" id="roomFile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
     <div id="roomPv" style="display:none;margin-top:12px">
       <div class="tblwrap" style="max-height:none"><table id="roomTbl"></table></div>
@@ -408,7 +408,7 @@ function withTeachers(r){
   if(r.season==='윈터스쿨'){ const hr=teacherRow(r,'homeroom'); if(hr) f['LC']=hr.homeroom; }
   Object.entries(r.pay||{}).forEach(([k,v])=>{ if(v) f[k]=v; });   // 현황에서 바꾼 납부 상태
   Object.entries(r.size||{}).forEach(([k,v])=>{ if(v) f[k]=v; });  // 단체복 사이즈 업로드 값
-  Object.entries(r.room||{}).forEach(([k,v])=>{ if(v) f[k]=v; });  // 독서실·기숙사 배정 업로드 값
+  if(r.room&&r.room['독서실']) f['독서실']=r.room['독서실'];  // 독서실 배정 업로드 값 (기숙사는 원생 마스터 값 사용)
   return {...r, f};
 }
 const lcLabel = r => r.season==='윈터스쿨' ? '학과담임' : 'L&C';
@@ -879,8 +879,8 @@ $('#paySave').onclick=async()=>{
 const EXTRA = {
   size:{ label:'단체복 사이즈', pick:H=>{ const cH=H.findIndex(h=>/후드/.test(h)), cS=H.findIndex((h,i)=>i!==cH && /단체복|상\/?하의/.test(h) && !/후드/.test(h));
       return (cS<0&&cH<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; if(g(cS)) v['단체복']=g(cS); if(g(cH)) v['후드집업']=g(cH); return v; }; } },
-  room:{ label:'독서실·기숙사 배정', pick:H=>{ const cD=H.findIndex(h=>/독서실/.test(h)), cF=H.findIndex(h=>h==='층'), cN=H.findIndex(h=>h==='번호'||h==='좌석번호'), cR=H.findIndex(h=>/^기숙사/.test(h));
-      return (cD<0&&cR<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; let seat=[g(cF)&&g(cF)+'층', g(cD)&&'['+g(cD)+']', g(cN)&&g(cN)+'번'].filter(Boolean).join('-'); if(/^L$/i.test(g(cF))) seat='Q동 '+seat; if(seat) v['독서실']=seat; if(g(cR)) v['기숙사']=g(cR); return v; }; } }
+  room:{ label:'독서실 배정', pick:H=>{ const cD=H.findIndex(h=>/독서실/.test(h)), cF=H.findIndex(h=>h==='층'), cN=H.findIndex(h=>h==='번호'||h==='좌석번호');
+      return (cD<0) ? null : r=>{ const v={}; const g=c=>c>=0?String(r[c]??'').trim():''; const zone=g(cD), flr=/^Q1-/i.test(zone) && !/^Q1-4$/i.test(zone) ? 'Q동' : (g(cF) ? g(cF)+'층' : ''); const seat=[flr, zone&&'['+zone+']', g(cN)&&g(cN)+'번'].filter(Boolean).join('-'); if(seat) v['독서실']=seat; return v; }; } }
 };
 const EXPLAN={};
 Object.keys(EXTRA).forEach(kind=>{
