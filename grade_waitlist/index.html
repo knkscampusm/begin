@@ -79,7 +79,7 @@
       <div class="s-title">강남대성기숙 의대관</div>
       <div class="s-desc">강남대성기숙 의대관 시즌ZERO 성적순 전형에 지원해 주셔서 감사합니다.<br>
       이번 시즌ZERO 성적순 전형의 높은 경쟁률로 인해 <b>대기자</b>가 되셨음을 안내드립니다.<br>
-      대기 희망 여부를 선택해 주세요.</div>
+      대기 희망 여부를 선택해 주세요.<br><b>응답 기간: <span id="s-deadline"></span>까지</b></div>
     </div>
     <div class="card">
       <div class="s-who"><b id="s-name">-</b> 학생 (수험번호 <span id="s-sid">-</span>)</div>
@@ -89,6 +89,11 @@
       <div class="muted hide" id="s-prev" style="margin-top:8px"></div>
     </div>
     <div style="display:flex;justify-content:flex-end"><button class="btn" id="s-submit" style="padding:12px 32px;font-size:15px">제출</button></div>
+  </div>
+  <div id="s-closed" class="card done hide">
+    <h2 style="color:#c0392b">응답 기간이 종료되었습니다</h2>
+    <p>응답 기간(<span class="dl"></span>까지)이 지나 더 이상 응답하실 수 없습니다.<br>문의사항은 행정실로 연락해 주세요.</p>
+    <div class="contact"><b>강남대성기숙 의대관</b>031-8010-0010</div>
   </div>
   <div id="s-done" class="card done hide">
     <h2 id="s-done-title">✅ 응답이 접수되었습니다</h2>
@@ -112,10 +117,11 @@
 <!-- ───────── 관리자 화면 ───────── -->
 <div id="admin" class="hide">
   <h1>시즌ZERO 성적순 전형 대기자 관리</h1>
-  <div class="muted">명단 업로드 창에서 엑셀을 올리고, 같은 창에서 문자 발송용 엑셀을 받습니다. 응답은 실시간으로 반영됩니다.</div>
+  <div class="muted">문자 발송 엑셀: 버튼을 누르고 명단 엑셀(번호 포함)을 고르면, 지금 화면에 보이는 학생(탭·응답 필터 적용)만 골라 만듭니다. 예) 미응답 필터 후 누르면 미응답자 재발송용.</div>
   <div class="bar">
     <button class="btn line" id="btn-upload">명단 업로드</button>
     <button class="btn line" id="btn-sms">문자 내용</button>
+    <button class="btn green" id="btn-sms-main">문자 발송 엑셀</button><input type="file" id="sms-file" accept=".xlsx,.xls,.csv" hidden>
     <button class="btn blue" id="btn-result-xlsx">응답 결과 엑셀</button>
     <span style="margin-left:auto"></span>
     <button class="btn line sm" id="btn-logout">로그아웃</button>
@@ -176,19 +182,24 @@ const db = firebase.firestore();
 const COL = 'grade_waitlist';            // 학생 1명 = 문서 1개 (문서 ID = 수험번호)
 const CFG = 'grade_waitlist_config';     // 문자 내용 저장
 const BASE_URL = location.origin + location.pathname.replace(/index\.html$/,'');   // 올린 위치 그대로 개인 링크 주소가 됨
+// 응답 마감: 2027-01-03(일) 24시 — 바꿀 때는 아래 두 줄만 수정
+const DEADLINE = new Date('2027-01-04T00:00:00+09:00');
+const DEADLINE_TEXT = '1/3(일) 24시';
 const RESP = { wait:'대기 희망', cancel:'대기 희망 안 함' };
 const DEFAULT_SMS = `[강남대성기숙 의대관]
-안녕하세요
-강남대성기숙 의대관 시즌ZERO 성적순 전형에 지원해 주셔서 감사합니다.
+시즌ZERO 성적순 전형에 지원해 주셔서 감사합니다.
 {필드2}(수험번호 {필드1}) 학생은 이번 시즌ZERO 성적순 전형의 높은 경쟁률로 인해 “대기자”가 되셨음을 안내드립니다.
 
-오늘(12/26) 홈페이지 합격자 조회 시 불합격으로 안내되오나, 이 문자를 수신하신 경우 대기자에 해당 되십니다.
+오늘(12/31) 홈페이지 합격자 조회 시 불합격으로 안내되오나, 이 문자를 수신하신 경우 대기자에 해당되십니다.
 
-대기를 희망하시거나, 원치 않으시는 경우 아래 링크에서 응답 부탁드립니다. 감사합니다.
+대기 여부를 아래 링크에서 1/3(일) 24시까지 응답 부탁드립니다.
+(선착순 전형에 대기하신 경우에는 별도 대기 절차 없이 대기 상태로 유지됩니다.)
 ☞ 링크 : {필드3}
 
 감사합니다.
-Good Better Best`;
+
+Good Better Best
+강남대성기숙 의대관`;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -215,7 +226,10 @@ async function studentMode(){
       const r = document.querySelector(`input[name=resp][value=${prev}]`); if(r){ r.checked = true; r.closest('.opt').classList.add('on'); }
       $('#s-prev').textContent = `이미 '${RESP[prev]}'(으)로 응답하셨습니다. 변경하시려면 다시 선택 후 제출해 주세요.`; $('#s-prev').classList.remove('hide');
     }
-    $('#s-loading').classList.add('hide'); $('#s-form').classList.remove('hide');
+    $('#s-loading').classList.add('hide');
+    $('#s-deadline').textContent = DEADLINE_TEXT; document.querySelectorAll('#s-closed .dl').forEach(x => x.textContent = DEADLINE_TEXT);
+    if(new Date() >= DEADLINE){ $('#s-closed').classList.remove('hide'); return; }
+    $('#s-form').classList.remove('hide');
   }catch(e){ $('#s-loading').classList.add('hide'); $('#s-error').classList.remove('hide'); return; }
 
   document.querySelectorAll('input[name=resp]').forEach(r => r.onchange = () => {
@@ -224,6 +238,7 @@ async function studentMode(){
   });
   $('#s-submit').onclick = async () => {
     const c = document.querySelector('input[name=resp]:checked');
+    if(new Date() >= DEADLINE){ $('#s-form').classList.add('hide'); $('#s-closed').classList.remove('hide'); return; }
     if(!c){ $('#s-err').classList.remove('hide'); return; }
     const btn = $('#s-submit'); btn.disabled = true; btn.textContent = '제출 중…';
     try{
@@ -258,8 +273,10 @@ function adminMode(){
 }
 
 let ALL = [], TAB = '__all__', PLAN = null, FILEROWS = null;
-const mask = v => { const d = String(v ?? '').replace(/\D/g,''); return d.length >= 8 ? `${d.slice(0,3)}-****-${d.slice(-4)}` : ''; };
-const phoneFmt = v => { const d = String(v ?? '').replace(/\D/g,''); return d.length===11 ? `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}` : String(v ?? '').trim(); };
+// 엑셀이 숫자로 바꿔 앞 0이 빠진 번호(1012345678)도 010으로 되살림
+const digitsOf = v => { let d = String(v ?? '').replace(/\D/g,''); if(/^1\d{9}$/.test(d)) d = '0' + d; return d; };
+const mask = v => { const d = digitsOf(v); return d.length >= 8 ? `${d.slice(0,3)}-****-${d.slice(-4)}` : ''; };
+const phoneFmt = v => { const d = digitsOf(v); return d.length===11 ? `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}` : d.length===10 ? `${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}` : String(v ?? '').trim(); };
 function startAdmin(){
   document.querySelectorAll('[data-close]').forEach(el => el.onclick = () => $('#'+el.dataset.close).classList.remove('open'));
   document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if(e.target === m) m.classList.remove('open'); });
@@ -288,14 +305,27 @@ function startAdmin(){
   $('#file').onchange = () => { if($('#file').files[0]) readFile($('#file').files[0]); $('#file').value = ''; };
   $('#btn-save').onclick = saveUpload;
 
-  // 문자 발송 엑셀: 방금 고른 파일의 전체 번호로 만듦 (학생번호·학부모 번호 각각 한 줄, 같으면 한 번)
-  $('#btn-sms-xlsx').onclick = () => {
-    if(!FILEROWS || !FILEROWS.length){ alert('명단 파일을 먼저 선택해 주세요.'); return; }
-    const rows = [];
-    FILEROWS.forEach(x => { [...new Set([x.phone, x.parentPhone].filter(Boolean))].forEach(num => rows.push({ '연락처':num, '수험번호':x.sid, '이름':x.name, '개인 링크':linkOf(x.sid) })); });
-    if(!rows.length){ alert('파일에 연락처가 없습니다.'); return; }
-    xlsx(rows, [16,12,10,60], '문자발송');
-    copyText($('#sms-text').value).then(() => alert(`엑셀 다운로드 완료 + 문자 내용이 복사되었습니다. (${rows.length}건)`), () => alert(`엑셀 다운로드 완료 (${rows.length}건)`));
+  // 업로드 창의 문자 발송 엑셀: 방금 고른 파일 전체
+  $('#btn-sms-xlsx').onclick = () => { if(!FILEROWS || !FILEROWS.length){ alert('명단 파일을 먼저 선택해 주세요.'); return; } downloadSms(FILEROWS); };
+  // 위쪽 문자 발송 엑셀: 명단 파일을 고르면 지금 화면에 보이는 학생만
+  $('#btn-sms-main').onclick = () => {
+    if(!filtered().length){ alert('지금 화면에 학생이 없습니다. (탭/필터 조건을 확인해 주세요)'); return; }
+    alert('번호가 들어 있는 명단 엑셀 파일을 선택해 주세요.\n(번호는 보안을 위해 Firebase에 가려서 저장하므로, 파일에서 가져옵니다)');
+    $('#sms-file').click();
+  };
+  $('#sms-file').onchange = () => {
+    const f = $('#sms-file').files[0]; $('#sms-file').value = ''; if(!f) return;
+    readSheet(f, rows => {
+      const c = parseList(rows);
+      if(!c){ alert('"수험번호" 머리글을 찾지 못했습니다.'); return; }
+      if(c.cP < 0 && c.cQ < 0){ alert('파일에서 학생번호/학부모 번호 열을 찾지 못했습니다.'); return; }
+      const fileBy = new Map();
+      rows.slice(c.hi+1).forEach(r => { const sid = String(r[c.cS] ?? '').trim().replace(/\.0$/,''); if(sid && !fileBy.has(sid)) fileBy.set(sid, { phone:c.cP>=0?phoneFmt(r[c.cP]):'', parentPhone:c.cQ>=0?phoneFmt(r[c.cQ]):'' }); });
+      const list = filtered(), people = [], missing = [];
+      list.forEach(s => { const x = fileBy.get(String(s.sid)); if(x) people.push({ sid:s.sid, name:s.name, ...x }); else missing.push(`${s.name}(${s.sid})`); });
+      if(missing.length && !confirm(`선택한 파일에 없는 학생 ${missing.length}명은 빠집니다:\n${missing.slice(0,15).join(', ')}${missing.length>15?' …':''}\n\n나머지 ${people.length}명으로 만들까요?`)) return;
+      downloadSms(people);
+    });
   };
   $('#btn-result-xlsx').onclick = () => {
     const list = filtered();
@@ -348,6 +378,34 @@ function render(){
 }
 
 /* 엑셀 업로드: 차수 · 수험번호 · 이름 */
+/* 명단 엑셀 → 머리글 위치 찾기 (업로드·문자 발송 엑셀 공용) */
+function parseList(rows){
+  const norm = v => String(v ?? '').replace(/\s/g,'');
+  const hi = rows.slice(0,10).findIndex(r => r.some(c => norm(c) === '수험번호'));
+  if(hi < 0) return null;
+  const H = rows[hi].map(norm);
+  const cQ = H.findIndex(h => /(학부모|보호자|부모)/.test(h) && /(번호|연락처|전화|폰|HP)/i.test(h));
+  let cP = H.findIndex((h,i) => i !== cQ && /학생/.test(h) && !/학부모/.test(h) && /(번호|연락처|전화|폰|HP)/i.test(h));
+  if(cP < 0) cP = H.findIndex((h,i) => i !== cQ && /(휴대|핸드폰|연락처|전화|HP)/i.test(h));
+  return { hi, cS:H.indexOf('수험번호'), cN:H.findIndex(h => h === '이름' || h === '성명'), cP, cQ };
+}
+function readSheet(file, cb){
+  const rd = new FileReader();
+  rd.onload = e => { const wb = XLSX.read(e.target.result, {type:'array'}); cb(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:''})); };
+  rd.readAsArrayBuffer(file);
+}
+function smsRows(people){
+  const rows = [];
+  people.forEach(x => { [...new Set([x.phone, x.parentPhone].filter(Boolean))].forEach(num => rows.push({ '연락처':num, '수험번호':x.sid, '이름':x.name, '개인 링크':linkOf(x.sid) })); });
+  return rows;
+}
+function downloadSms(people){
+  const rows = smsRows(people);
+  if(!rows.length){ alert('연락처가 있는 학생이 없습니다.'); return; }
+  xlsx(rows, [16,12,10,60], '문자발송');
+  copyText($('#sms-text').value).then(() => alert(`엑셀 다운로드 완료 + 문자 내용이 복사되었습니다. (${people.length}명, ${rows.length}건)`), () => alert(`엑셀 다운로드 완료 (${people.length}명, ${rows.length}건)`));
+}
+
 function readFile(file){
   const rd = new FileReader();
   rd.onload = e => {
@@ -358,7 +416,9 @@ function readFile(file){
     if(hi < 0){ alert('"수험번호" 머리글을 찾지 못했습니다. (차수, 수험번호, 이름)'); return; }
     const H = rows[hi].map(norm), cR = H.findIndex(h => h === '차수'), cS = H.indexOf('수험번호'), cN = H.findIndex(h => h === '이름' || h === '성명'),
       cT = H.findIndex(h => h === '전형명' || h === '전형'), cG = H.findIndex(h => h === '성별'),
-      cP = H.findIndex(h => /^학생(번호|연락처|전화|휴대폰)/.test(h)), cQ = H.findIndex(h => /^(학부모|보호자)(번호|연락처|전화|휴대폰)/.test(h));
+      cQ = H.findIndex(h => /(학부모|보호자|부모)/.test(h) && /(번호|연락처|전화|폰|HP)/i.test(h));
+    let cP = H.findIndex((h,i) => i !== cQ && /학생/.test(h) && !/학부모/.test(h) && /(번호|연락처|전화|폰|HP)/i.test(h));
+    if(cP < 0) cP = H.findIndex((h,i) => i !== cQ && /(휴대|핸드폰|연락처|전화|HP)/i.test(h));
     if(cN < 0){ alert('"이름" 머리글을 찾지 못했습니다.'); return; }
     const byId = new Map(students().map(s => [s.id, s])), seen = new Set(), dup = [];
     const add = [], upd = [], same = []; FILEROWS = [];
@@ -375,7 +435,8 @@ function readFile(file){
     });
     PLAN = { add, upd };
     const byRound = {}; [...add, ...upd, ...same].forEach(x => byRound[x.round||'차수 없음'] = (byRound[x.round||'차수 없음']||0) + 1);
-    $('#pv').innerHTML = `<b>${esc(file.name)}</b><br>신규 <b>${add.length}</b>명 · 정보 변경 <b>${upd.length}</b>명 · 동일 ${same.length}명`
+    const colNote = `<br><span class="muted">인식한 열 · 학생번호: ${cP>=0?'<b>'+esc(rows[hi][cP])+'</b>':'<span style="color:#c0392b">없음</span>'} · 학부모 번호: ${cQ>=0?'<b>'+esc(rows[hi][cQ])+'</b>':'<span style="color:#c0392b">없음</span>'} · 전형명: ${cT>=0?'O':'없음'} · 성별: ${cG>=0?'O':'없음'}</span>`;
+    $('#pv').innerHTML = `<b>${esc(file.name)}</b>${colNote}<br>신규 <b>${add.length}</b>명 · 정보 변경 <b>${upd.length}</b>명 · 동일 ${same.length}명`
       + `<br><span class="muted">파일 안 차수별: ${Object.entries(byRound).map(([k,v]) => `${esc(k)} ${v}명`).join(' · ')}</span>`
       + (upd.length ? `<br><span class="muted">변경: ${upd.slice(0,10).map(x => esc(`${x.name}(${x.sid})`)).join(', ')}${upd.length>10?' …':''} — 응답은 유지됩니다</span>` : '')
       + (dup.length ? `<br><span style="color:#c0392b">파일 안에 중복된 수험번호 ${dup.length}건(첫 줄만 사용): ${esc(dup.slice(0,10).join(', '))}</span>` : '');
