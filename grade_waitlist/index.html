@@ -112,11 +112,10 @@
 <!-- ───────── 관리자 화면 ───────── -->
 <div id="admin" class="hide">
   <h1>시즌 ZERO 성적순 전형 대기자 관리</h1>
-  <div class="muted">엑셀(차수 · 수험번호 · 이름)을 올리고, 문자 발송용 엑셀을 내려받아 보냅니다. 응답은 실시간으로 반영됩니다.</div>
+  <div class="muted">명단 업로드 창에서 엑셀을 올리고, 같은 창에서 문자 발송용 엑셀을 받습니다. 응답은 실시간으로 반영됩니다.</div>
   <div class="bar">
     <button class="btn line" id="btn-upload">명단 업로드</button>
     <button class="btn line" id="btn-sms">문자 내용</button>
-    <button class="btn green" id="btn-sms-xlsx">문자 발송 엑셀</button>
     <button class="btn blue" id="btn-result-xlsx">응답 결과 엑셀</button>
     <span style="margin-left:auto"></span>
     <button class="btn line sm" id="btn-logout">로그아웃</button>
@@ -136,8 +135,8 @@
       <span class="muted" id="cnt" style="margin-left:auto"></span>
     </div>
     <div class="tblwrap"><table>
-      <thead><tr><th>차수</th><th>수험번호</th><th>이름</th><th>응답</th><th>응답 시각</th><th>응답 변경 기록</th><th>개인 링크</th></tr></thead>
-      <tbody id="tbody"><tr><td colspan="7" class="muted" style="text-align:center;padding:24px">불러오는 중…</td></tr></tbody>
+      <thead><tr><th>전형명</th><th>차수</th><th>수험번호</th><th>성별</th><th>이름</th><th>학생번호</th><th>학부모 번호</th><th>응답</th><th>응답 시각</th><th>응답 변경 기록</th><th>개인 링크</th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="11" class="muted" style="text-align:center;padding:24px">불러오는 중…</td></tr></tbody>
     </table></div>
   </div>
 </div>
@@ -146,18 +145,19 @@
 <div class="modal" id="m-upload"><div class="mbox">
   <span class="x" data-close="m-upload">✕</span>
   <h3>명단 업로드</h3>
-  <p class="muted" style="margin-bottom:10px">엑셀 머리글: <b>차수, 수험번호, 이름</b> (차수 예: 1차, 2차)<br>
-  이미 있는 학생은 차수·이름만 갱신되고 응답은 그대로 남습니다. 파일에 없는 학생은 지우지 않습니다.</p>
+  <p class="muted" style="margin-bottom:10px">엑셀 머리글: <b>전형명, 차수, 수험번호, 성별, 이름, 학생번호, 학부모 번호</b> (차수 예: 1차, 2차)<br>
+  이미 있는 학생은 기본 정보만 갱신되고 응답은 그대로 남습니다. 파일에 없는 학생은 지우지 않습니다.<br>
+  연락처는 Firebase에 <b>가린 번호(010-****-1234)</b>로만 저장합니다. 문자 발송 엑셀은 아래 버튼으로 이 파일에서 바로 만듭니다.</p>
   <div class="drop" id="drop">엑셀 파일을 끌어다 놓거나 눌러서 선택 (.xlsx)<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
   <div class="pv hide" id="pv"></div>
-  <div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn hide" id="btn-save">저장</button><span class="muted" id="up-msg"></span></div>
+  <div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn hide" id="btn-save">저장</button><button class="btn green hide" id="btn-sms-xlsx">문자 발송 엑셀</button><span class="muted" id="up-msg"></span></div>
 </div></div>
 
 <!-- 모달: 문자 내용 -->
 <div class="modal" id="m-sms"><div class="mbox">
   <span class="x" data-close="m-sms">✕</span>
   <h3>문자 내용</h3>
-  <p class="muted" style="margin-bottom:8px">문자 발송 엑셀의 열 순서가 <b>수험번호 → {필드1}, 이름 → {필드2}, 개인 링크 → {필드3}</b>입니다.</p>
+  <p class="muted" style="margin-bottom:8px">문자 발송 엑셀(명단 업로드 창에서 받기)의 열 순서: <b>연락처, 수험번호 → {필드1}, 이름 → {필드2}, 개인 링크 → {필드3}</b></p>
   <textarea id="sms-text" style="width:100%;min-height:340px;line-height:1.6"></textarea>
   <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn" id="btn-sms-save">저장</button><button class="btn blue" id="btn-sms-copy">복사</button><span class="muted" id="sms-msg"></span></div>
 </div></div>
@@ -195,6 +195,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pad = n => String(n).padStart(2,'0');
 const tsDate = t => t && t.toDate ? t.toDate() : (t instanceof Date ? t : (t ? new Date(t) : null));
 const fmt = d => d ? `${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
+const copyText = t => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject(new Error('clipboard')));
 const linkOf = sid => `${BASE_URL}?c=${encodeURIComponent(sid)}`;
 
 const params = new URLSearchParams(location.search);
@@ -256,25 +257,27 @@ function adminMode(){
   };
 }
 
-let ALL = [], TAB = '__all__', PLAN = null;
+let ALL = [], TAB = '__all__', PLAN = null, FILEROWS = null;
+const mask = v => { const d = String(v ?? '').replace(/\D/g,''); return d.length >= 8 ? `${d.slice(0,3)}-****-${d.slice(-4)}` : ''; };
+const phoneFmt = v => { const d = String(v ?? '').replace(/\D/g,''); return d.length===11 ? `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}` : String(v ?? '').trim(); };
 function startAdmin(){
   document.querySelectorAll('[data-close]').forEach(el => el.onclick = () => $('#'+el.dataset.close).classList.remove('open'));
   document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if(e.target === m) m.classList.remove('open'); });
-  $('#btn-upload').onclick = () => { $('#pv').classList.add('hide'); $('#btn-save').classList.add('hide'); $('#up-msg').textContent = ''; $('#m-upload').classList.add('open'); };
+  $('#btn-upload').onclick = () => { $('#pv').classList.add('hide'); $('#btn-save').classList.add('hide'); $('#btn-sms-xlsx').classList.add('hide'); FILEROWS = null; $('#up-msg').textContent = ''; $('#m-upload').classList.add('open'); };
   $('#btn-sms').onclick = () => $('#m-sms').classList.add('open');
   $('#f-resp').onchange = render; $('#f-q').oninput = render;
 
   db.collection(COL).onSnapshot(snap => {
     ALL = snap.docs.map(d => ({ id:d.id, ...d.data({serverTimestamps:'estimate'}) }));
     render();
-  }, err => { $('#tbody').innerHTML = `<tr><td colspan="7" style="color:#c0392b;text-align:center;padding:24px">불러오기 실패: ${esc(err.message)}</td></tr>`; });
+  }, err => { $('#tbody').innerHTML = `<tr><td colspan="11" style="color:#c0392b;text-align:center;padding:24px">불러오기 실패: ${esc(err.message)}</td></tr>`; });
 
   db.collection(CFG).doc('sms').get().then(s => { $('#sms-text').value = (s.exists && s.data().text) || DEFAULT_SMS; }).catch(() => { $('#sms-text').value = DEFAULT_SMS; });
   $('#btn-sms-save').onclick = async () => {
     try{ await db.collection(CFG).doc('sms').set({ text:$('#sms-text').value, updatedAt:firebase.firestore.FieldValue.serverTimestamp() }, {merge:true}); $('#sms-msg').textContent = '저장되었습니다.'; }
     catch(e){ $('#sms-msg').textContent = '저장 실패: ' + e.message; }
   };
-  $('#btn-sms-copy').onclick = () => navigator.clipboard.writeText($('#sms-text').value).then(() => $('#sms-msg').textContent = '복사되었습니다.', () => $('#sms-msg').textContent = '복사에 실패했습니다.');
+  $('#btn-sms-copy').onclick = () => copyText($('#sms-text').value).then(() => $('#sms-msg').textContent = '복사되었습니다.', () => $('#sms-msg').textContent = '복사에 실패했습니다.');
 
   // 업로드
   const drop = $('#drop');
@@ -285,16 +288,19 @@ function startAdmin(){
   $('#file').onchange = () => { if($('#file').files[0]) readFile($('#file').files[0]); $('#file').value = ''; };
   $('#btn-save').onclick = saveUpload;
 
+  // 문자 발송 엑셀: 방금 고른 파일의 전체 번호로 만듦 (학생번호·학부모 번호 각각 한 줄, 같으면 한 번)
   $('#btn-sms-xlsx').onclick = () => {
-    const list = filtered();
-    if(!list.length){ alert('내보낼 학생이 없습니다. (현재 탭/필터 조건을 확인해 주세요)'); return; }
-    xlsx(list.map(s => ({ '수험번호':s.sid, '이름':s.name, '개인 링크':linkOf(s.sid) })), [12,10,50], '문자발송');
-    navigator.clipboard.writeText($('#sms-text').value).then(() => alert(`엑셀 다운로드 완료 + 문자 내용이 복사되었습니다. (${list.length}명)`), () => {});
+    if(!FILEROWS || !FILEROWS.length){ alert('명단 파일을 먼저 선택해 주세요.'); return; }
+    const rows = [];
+    FILEROWS.forEach(x => { [...new Set([x.phone, x.parentPhone].filter(Boolean))].forEach(num => rows.push({ '연락처':num, '수험번호':x.sid, '이름':x.name, '개인 링크':linkOf(x.sid) })); });
+    if(!rows.length){ alert('파일에 연락처가 없습니다.'); return; }
+    xlsx(rows, [16,12,10,60], '문자발송');
+    copyText($('#sms-text').value).then(() => alert(`엑셀 다운로드 완료 + 문자 내용이 복사되었습니다. (${rows.length}건)`), () => alert(`엑셀 다운로드 완료 (${rows.length}건)`));
   };
   $('#btn-result-xlsx').onclick = () => {
     const list = filtered();
     if(!list.length){ alert('내보낼 학생이 없습니다.'); return; }
-    xlsx(list.map(s => ({ '차수':s.round||'', '수험번호':s.sid, '이름':s.name, '응답':RESP[s.response]||'미응답', '응답 시각':fmt(tsDate(s.respondedAt)) })), [8,12,10,14,14], '응답결과');
+    xlsx(list.map(s => ({ '전형명':s.type||'', '차수':s.round||'', '수험번호':s.sid, '성별':s.gender||'', '이름':s.name, '응답':RESP[s.response]||'미응답', '응답 시각':fmt(tsDate(s.respondedAt)) })), [16,8,12,6,10,14,14], '응답결과');
   };
 }
 
@@ -331,14 +337,14 @@ function render(){
   $('#st-none').textContent = scope.filter(s => !s.response).length;
 
   const list = filtered(); $('#cnt').textContent = `${list.length}명`;
-  if(!list.length){ $('#tbody').innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">조건에 맞는 학생이 없습니다.</td></tr>'; return; }
+  if(!list.length){ $('#tbody').innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center;padding:24px">조건에 맞는 학생이 없습니다.</td></tr>'; return; }
   $('#tbody').innerHTML = list.map(s => {
     const badge = s.response ? `<span class="badge b-${s.response}">${RESP[s.response]}</span>` : '<span class="badge b-none">미응답</span>';
     const hist = Array.isArray(s.history) && s.history.length > 1 ? s.history.slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(h => RESP[h.response]||h.response).join(' → ') : '';
-    return `<tr><td>${esc(s.round||'')}</td><td>${esc(s.sid)}</td><td>${esc(s.name)}</td><td>${badge}</td><td>${esc(fmt(tsDate(s.respondedAt)))}</td>
+    return `<tr><td>${esc(s.type||'')}</td><td>${esc(s.round||'')}</td><td>${esc(s.sid)}</td><td>${esc(s.gender||'')}</td><td>${esc(s.name)}</td><td>${esc(s.phone||'')}</td><td>${esc(s.parentPhone||'')}</td><td>${badge}</td><td>${esc(fmt(tsDate(s.respondedAt)))}</td>
       <td class="muted">${esc(hist)}</td><td><button class="btn line sm" data-link="${esc(linkOf(s.sid))}">링크 복사</button></td></tr>`;
   }).join('');
-  $('#tbody').querySelectorAll('[data-link]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.link).then(() => { b.textContent = '복사됨!'; setTimeout(() => b.textContent = '링크 복사', 1200); }, () => alert(b.dataset.link)));
+  $('#tbody').querySelectorAll('[data-link]').forEach(b => b.onclick = () => copyText(b.dataset.link).then(() => { b.textContent = '복사됨!'; setTimeout(() => b.textContent = '링크 복사', 1200); }, () => alert(b.dataset.link)));
 }
 
 /* 엑셀 업로드: 차수 · 수험번호 · 이름 */
@@ -350,26 +356,32 @@ function readFile(file){
     const norm = v => String(v ?? '').replace(/\s/g,'');
     const hi = rows.slice(0,10).findIndex(r => r.some(c => norm(c) === '수험번호'));
     if(hi < 0){ alert('"수험번호" 머리글을 찾지 못했습니다. (차수, 수험번호, 이름)'); return; }
-    const H = rows[hi].map(norm), cR = H.findIndex(h => h === '차수'), cS = H.indexOf('수험번호'), cN = H.findIndex(h => h === '이름' || h === '성명');
+    const H = rows[hi].map(norm), cR = H.findIndex(h => h === '차수'), cS = H.indexOf('수험번호'), cN = H.findIndex(h => h === '이름' || h === '성명'),
+      cT = H.findIndex(h => h === '전형명' || h === '전형'), cG = H.findIndex(h => h === '성별'),
+      cP = H.findIndex(h => /^학생(번호|연락처|전화|휴대폰)/.test(h)), cQ = H.findIndex(h => /^(학부모|보호자)(번호|연락처|전화|휴대폰)/.test(h));
     if(cN < 0){ alert('"이름" 머리글을 찾지 못했습니다.'); return; }
     const byId = new Map(students().map(s => [s.id, s])), seen = new Set(), dup = [];
-    const add = [], upd = [], same = [];
+    const add = [], upd = [], same = []; FILEROWS = [];
     rows.slice(hi+1).forEach(r => {
       const sid = String(r[cS] ?? '').trim().replace(/\.0$/,''); if(!sid) return;
       if(seen.has(sid)){ dup.push(sid); return; } seen.add(sid);
       let round = cR >= 0 ? String(r[cR] ?? '').trim() : ''; if(/^\d+$/.test(round)) round += '차';
-      const item = { sid, name:String(r[cN] ?? '').trim(), round };
+      const g = c => c >= 0 ? String(r[c] ?? '').trim() : '';
+      const item = { sid, name:g(cN), round, type:g(cT), gender:g(cG), phone:mask(r[cP]), parentPhone:mask(r[cQ]) };
+      FILEROWS.push({ sid, name:item.name, phone:cP>=0?phoneFmt(r[cP]):'', parentPhone:cQ>=0?phoneFmt(r[cQ]):'' });
       const old = byId.get(sid);
-      if(!old) add.push(item); else if(old.name !== item.name || (old.round||'') !== item.round) upd.push(item); else same.push(item);
+      const KEYS = ['name','round','type','gender','phone','parentPhone'];
+      if(!old) add.push(item); else if(KEYS.some(k => (old[k]||'') !== item[k])) upd.push(item); else same.push(item);
     });
     PLAN = { add, upd };
     const byRound = {}; [...add, ...upd, ...same].forEach(x => byRound[x.round||'차수 없음'] = (byRound[x.round||'차수 없음']||0) + 1);
-    $('#pv').innerHTML = `<b>${esc(file.name)}</b><br>신규 <b>${add.length}</b>명 · 차수/이름 변경 <b>${upd.length}</b>명 · 동일 ${same.length}명`
+    $('#pv').innerHTML = `<b>${esc(file.name)}</b><br>신규 <b>${add.length}</b>명 · 정보 변경 <b>${upd.length}</b>명 · 동일 ${same.length}명`
       + `<br><span class="muted">파일 안 차수별: ${Object.entries(byRound).map(([k,v]) => `${esc(k)} ${v}명`).join(' · ')}</span>`
       + (upd.length ? `<br><span class="muted">변경: ${upd.slice(0,10).map(x => esc(`${x.name}(${x.sid})`)).join(', ')}${upd.length>10?' …':''} — 응답은 유지됩니다</span>` : '')
       + (dup.length ? `<br><span style="color:#c0392b">파일 안에 중복된 수험번호 ${dup.length}건(첫 줄만 사용): ${esc(dup.slice(0,10).join(', '))}</span>` : '');
     $('#pv').classList.remove('hide');
     const n = add.length + upd.length; $('#btn-save').classList.toggle('hide', !n); $('#btn-save').disabled = false;
+    $('#btn-sms-xlsx').classList.toggle('hide', !FILEROWS.length);
     $('#up-msg').textContent = n ? '' : '저장할 변경이 없습니다.';
   };
   rd.readAsArrayBuffer(file);
@@ -384,8 +396,9 @@ async function saveUpload(){
       const b = db.batch();
       ops.slice(i, i+400).forEach(([k,x]) => {
         const ref = db.collection(COL).doc(x.sid);
-        if(k === 'add') b.set(ref, { sid:x.sid, name:x.name, round:x.round, response:null, uploadedAt:TS });
-        else b.update(ref, { name:x.name, round:x.round, uploadedAt:TS });
+        const info = { name:x.name, round:x.round, type:x.type, gender:x.gender, phone:x.phone, parentPhone:x.parentPhone, uploadedAt:TS };
+        if(k === 'add') b.set(ref, { sid:x.sid, response:null, ...info });
+        else b.update(ref, info);
       });
       await b.commit();
     }
