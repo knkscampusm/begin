@@ -89,7 +89,8 @@ h3{margin:0 0 10px;font-size:15px}
 .result .nm span{font-size:18px;font-weight:500;color:var(--sub);margin-left:6px}
 .result .twin{display:inline-block;margin-top:8px;background:#fef3c7;color:#92400e;border-radius:6px;padding:4px 10px;font-size:15px}
 .result .sub{font-size:17px;color:#334155;margin-top:6px}
-.result .when{font-size:15px;color:var(--sub)}
+.result .when{font-size:15px;color:var(--sub);margin-left:auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.result .acts,.result .acts>div{display:flex;gap:8px;justify-content:flex-end;margin:0!important}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .kv div{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
 .kv dt{font-size:12px;color:var(--sub)}
@@ -130,7 +131,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261231_11:21</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261231_13:21</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -606,8 +607,8 @@ function showResult(kind, status, r, extra=''){
       <div class="nm">${esc(r.name)}<span>${esc(r.gender||'')}${(r.f&&r.f['생년월일'])?' · '+esc(r.f['생년월일']):''}</span></div>
       ${hasTwin(r)?`<div class="twin">동명이인 · 출신고 <b>${esc(r.school||'정보 없음')}</b></div>`:''}
       <div class="sub">${esc(r.season)} · ${esc(r.ban||'-')}반 ${esc(r.group||'')} · 학번 ${esc(r.sid||'-')} · 수험번호 ${esc(r.exam)}</div>
-    </div><div class="when">${t?`입소 ${esc(fmtDT(t))}`:'미입소'}</div></div>
-    ${extra}${infoHTML(r)}`;
+    </div><div class="when">${t?`<div>입소 ${esc(fmtDT(t))}</div>`:''}${extra?`<div class="acts">${extra}</div>`:''}</div></div>
+    ${infoHTML(r)}`;
 }
 function addRecent(r, label, kind){
   const ul=$('#recent'); if(ul.querySelector('.muted')) ul.innerHTML='';
