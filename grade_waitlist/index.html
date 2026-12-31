@@ -6,7 +6,6 @@
 <title>강남대성기숙 의대관 · 시즌 ZERO 성적순 전형 대기</title>
 <script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -103,10 +102,9 @@
   <div class="top-bar"></div>
   <form class="card head" id="login-form">
     <h2 style="font-size:18px;margin-bottom:4px">성적순 전형 대기자 관리</h2>
-    <p class="muted" style="margin-bottom:16px">관리자 계정으로 로그인해 주세요.</p>
-    <input type="email" id="login-email" placeholder="이메일" autocomplete="username" required>
+    <p class="muted" style="margin-bottom:16px">관리자 비밀번호를 입력해 주세요.</p>
     <input type="password" id="login-pw" placeholder="비밀번호" autocomplete="current-password" required>
-    <button class="btn" type="submit" id="login-btn">로그인</button>
+    <button class="btn" type="submit" id="login-btn">확인</button>
     <div class="err" id="login-err"></div>
   </form>
 </div>
@@ -166,12 +164,12 @@
 
 <script>
 const firebaseConfig = {
-  apiKey: "AIzaSyBuQmV1fnv_ojIGReUvirBr_ZArQmQPaJM",
-  authDomain: "campums-waiting-list.firebaseapp.com",
-  projectId: "campums-waiting-list",
-  storageBucket: "campums-waiting-list.firebasestorage.app",
-  messagingSenderId: "1039522847321",
-  appId: "1:1039522847321:web:095f1d8b94bf33a2976f48"
+  apiKey: "AIzaSyCltIfAtwInJpLZgy-3-NjlaEVzeLghus4",
+  authDomain: "begin-c87ca.firebaseapp.com",
+  projectId: "begin-c87ca",
+  storageBucket: "begin-c87ca.firebasestorage.app",
+  messagingSenderId: "685893282008",
+  appId: "1:685893282008:web:363a755a3385f112a4cfad"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
@@ -201,7 +199,7 @@ const linkOf = sid => `${BASE_URL}?c=${encodeURIComponent(sid)}`;
 
 const params = new URLSearchParams(location.search);
 const SID = (params.get('c') || '').trim();
-if (SID) studentMode(); else adminMode();
+window.addEventListener('DOMContentLoaded', () => { if (SID) studentMode(); else adminMode(); });
 
 /* ════════════ 학생(학부모) 응답 ════════════ */
 async function studentMode(){
@@ -243,19 +241,19 @@ async function studentMode(){
 }
 
 /* ════════════ 관리자 ════════════ */
+const ADMIN_PW = '!knks7888';
 function adminMode(){
-  const auth = firebase.auth(); let started = false;
-  auth.onAuthStateChanged(u => {
-    if(u){ $('#login').classList.add('hide'); $('#admin').classList.remove('hide'); if(!started){ started = true; startAdmin(); } }
-    else { if(started){ location.reload(); return; } $('#login').classList.remove('hide'); $('#admin').classList.add('hide'); }
-  });
-  $('#login-form').onsubmit = async e => {
-    e.preventDefault(); const b = $('#login-btn'); b.disabled = true; b.textContent = '로그인 중…'; $('#login-err').textContent = '';
-    try{ await auth.signInWithEmailAndPassword($('#login-email').value.trim(), $('#login-pw').value); }
-    catch(ex){ $('#login-err').textContent = '로그인에 실패했습니다. 이메일/비밀번호를 확인해 주세요.'; }
-    finally{ b.disabled = false; b.textContent = '로그인'; }
+  let ok = false; try{ ok = sessionStorage.getItem('gw_ok') === '1'; }catch(e){}
+  $('#btn-logout').onclick = () => { try{ sessionStorage.removeItem('gw_ok'); }catch(e){} location.reload(); };
+  const open = () => { $('#login').classList.add('hide'); $('#admin').classList.remove('hide'); startAdmin(); };
+  if(ok) return open();
+  $('#login').classList.remove('hide');
+  $('#login-form').onsubmit = e => {
+    e.preventDefault();
+    if($('#login-pw').value !== ADMIN_PW){ $('#login-err').textContent = '비밀번호가 맞지 않습니다.'; return; }
+    try{ sessionStorage.setItem('gw_ok','1'); }catch(e){}
+    open();
   };
-  $('#btn-logout').onclick = () => auth.signOut();
 }
 
 let ALL = [], TAB = '__all__', PLAN = null;
