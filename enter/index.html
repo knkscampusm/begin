@@ -130,7 +130,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261231_11:16</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261231_11:21</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -594,7 +594,7 @@ function infoHTML(r){
     return `<div class="kvsec">${name}</div><div class="kv">${items.map(([k,label])=>(k==='LC'?[k,lcLabel(r)]:[k,label])).map(([k,label])=>`<div class="${PAYK.includes(k)&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k])}</dd></div>`).join('')}</div>`; };
   // 입소 화면 카드에는 생년월일·납부만 표시 (나머지는 영수증에 출력)
   const kv=(k,label)=>`<div class="${PAYK.includes(k)&&isUnpaid(f[k])?'unpaid':''}"><dt>${esc(label)}</dt><dd>${esc(f[k]??'-')}</dd></div>`;
-  return `<div class="kv">${kv('생년월일','생년월일')}${PAYK.map(k=>kv(k,k)).join('')}</div>`;
+  return `<div class="kv">${PAYK.map(k=>kv(k,k)).join('')}</div>`;
 }
 function showResult(kind, status, r, extra=''){
   curView=r||null;
@@ -603,7 +603,7 @@ function showResult(kind, status, r, extra=''){
   const t=tsDate(r.entryAt);
   box.innerHTML = `<div class="st">${esc(status)}</div>
     <div class="head"><div>
-      <div class="nm">${esc(r.name)}<span>${esc(r.gender||'')}</span></div>
+      <div class="nm">${esc(r.name)}<span>${esc(r.gender||'')}${(r.f&&r.f['생년월일'])?' · '+esc(r.f['생년월일']):''}</span></div>
       ${hasTwin(r)?`<div class="twin">동명이인 · 출신고 <b>${esc(r.school||'정보 없음')}</b></div>`:''}
       <div class="sub">${esc(r.season)} · ${esc(r.ban||'-')}반 ${esc(r.group||'')} · 학번 ${esc(r.sid||'-')} · 수험번호 ${esc(r.exam)}</div>
     </div><div class="when">${t?`입소 ${esc(fmtDT(t))}`:'미입소'}</div></div>
@@ -700,7 +700,7 @@ function doFind(){
   let rs=ALL.filter(r=> (nm && (r.name||'').includes(nm)) || (d.length>=3 && (String(r.sid||'').startsWith(d) || String(r.exam).startsWith(d))));
   rs.sort((a,b)=>(a.season===selSeason?0:1)-(b.season===selSeason?0:1) || (a.cancelled?1:0)-(b.cancelled?1:0) || (a.name||'').localeCompare(b.name||'','ko'));
   ul.classList.add('open');
-  ul.innerHTML = rs.length ? rs.slice(0,30).map(r=>`<li data-id="${r.id}"><span><b>${esc(r.name)}</b>${hasTwin(r)?` <span class="badge b-w">${esc(r.school||'출신고 없음')}</span>`:''} <span class="muted">${esc(r.season)} · ${esc(r.ban||'-')}반 ${esc(r.group||'')} · ${esc(r.sid||'')} · ${esc(r.exam)}</span></span>
+  ul.innerHTML = rs.length ? rs.slice(0,30).map(r=>`<li data-id="${r.id}"><span><b>${esc(r.name)}</b>${hasTwin(r)?` <span class="badge b-w">${esc(r.school||'출신고 없음')}</span>`:''} <span class="muted">${esc(r.season)} · ${esc(r.ban||'-')}반 ${esc(r.group||'')} · 수험번호 ${esc(r.exam)}${(r.f&&r.f['생년월일'])?' · '+esc(r.f['생년월일']):''}</span></span>
     ${r.cancelled?'<span class="badge b-x">명단 제외</span>':entered(r)?'<span class="badge b-ok">입소</span>':'<span class="badge b-no">미입소</span>'}</li>`).join('') : '<li class="muted" style="cursor:default">찾는 학생이 없습니다</li>';
   ul.querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>{ const r=ALL.find(x=>x.id===li.dataset.id); $('#findQ').value=''; ul.innerHTML=''; ul.classList.remove('open'); viewStudent(r); });
 }
