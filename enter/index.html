@@ -91,6 +91,7 @@ h3{margin:0 0 10px;font-size:15px}
 .result .sub{font-size:17px;color:#334155;margin-top:6px}
 .result .when{font-size:15px;color:var(--sub);margin-left:auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .result .acts,.result .acts>div{display:flex;gap:8px;justify-content:flex-end;margin:0!important}
+.note{width:150px;border:1px solid var(--line);border-radius:6px;padding:4px 7px;font:inherit;font-size:13px;background:#fff}.note:focus{outline:none;border-color:var(--main,#00ADAA)}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .kv div{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
 .kv dt{font-size:12px;color:var(--sub)}
@@ -131,7 +132,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1>입소 체크</h1><span id="ver">v20261231_18:04</span><span id="conn">연결 중…</span>
+  <h1>입소 체크</h1><span id="ver">v20261231_18:12</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -757,18 +758,26 @@ function listRows(){
   return rs.sort(cmp);
 }
 function renderList(){
+  // 비고 입력 중에 화면이 다시 그려져도 쓰던 내용·커서를 지킴
+  const ae=document.activeElement, keep=(ae&&ae.dataset&&ae.dataset.note)?{id:ae.dataset.note, v:ae.value, a:ae.selectionStart, z:ae.selectionEnd}:null;
   const rs=listRows();
   const payCell=(r,f,k)=>{ const v=f[k]||''; return `<td><select class="pay ${isUnpaid(v)?'unp':v?'paid':''}" data-pay="${k}" data-id="${r.id}">${['','완납','미납'].map(o=>`<option value="${o}" ${o===v?'selected':''}>${o||'-'}</option>`).join('')}${v&&!['완납','미납'].includes(v)?`<option selected>${esc(v)}</option>`:''}</select></td>`; };
-  $('#listTbl').innerHTML=`<tr><th>#</th><th>반</th><th>그룹</th><th>학번</th><th>수험번호</th><th>이름</th><th>성별</th><th>생활담임</th><th>독서실</th><th>기숙사</th><th>단체복비</th><th>교재비</th><th>콘텐츠비</th><th>입소시간</th><th></th></tr>`+
+  $('#listTbl').innerHTML=`<tr><th>#</th><th>반</th><th>그룹</th><th>학번</th><th>수험번호</th><th>이름</th><th>성별</th><th>비고</th><th>독서실</th><th>기숙사</th><th>단체복비</th><th>교재비</th><th>콘텐츠비</th><th>입소시간</th><th></th></tr>`+
    rs.map((r,i)=>{ const t=tsDate(r.entryAt), f=withTeachers(r).f||{};
-     return `<tr class="${r.cancelled?'cxl':t?'in':''}"><td>${i+1}</td><td>${esc(r.ban||'')}</td><td>${esc(r.group||'')}</td><td>${esc(r.sid||'')}</td><td>${esc(r.exam)}</td><td><b>${esc(r.name)}</b>${hasTwin(r)&&r.school?`<br><span class="muted">${esc(r.school)}</span>`:''}</td><td>${esc(r.gender||'')}</td>
-       <td>${esc(f['생활담임']||'')}</td><td class="l">${esc(f['독서실']||'')}</td><td>${esc(f['기숙사']||'')}</td>
+     return `<tr class="${r.cancelled?'cxl':t?'in':''}"><td>${i+1}</td><td>${esc(r.ban||'')}</td><td>${esc(r.group||'')}</td><td>${esc(r.sid||'')}</td><td>${esc(r.exam)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.gender||'')}</td>
+       <td><input class="note" data-note="${r.id}" value="${esc(r.note||'')}" placeholder="예: 1/5 입소예정"></td><td class="l">${esc(f['독서실']||'')}</td><td>${esc(f['기숙사']||'')}</td>
        ${payCell(r,f,'단체복비')}${payCell(r,f,'교재비')}${payCell(r,f,'콘텐츠비')}
        <td>${t?esc(fmtDT(t)):(r.cancelled?'<span class="muted">명단 제외</span>':'')}</td>
        <td>${t?`<button class="btn sm gray" data-un="${r.id}">입소 취소</button>`:r.cancelled?'':`<button class="btn sm" data-in="${r.id}">입소</button>`}</td></tr>`; }).join('');
   $('#listTbl').querySelectorAll('select[data-pay]').forEach(sel=>sel.onchange=async()=>{
     try{ await db.collection(COL).doc(sel.dataset.id).update(new firebase.firestore.FieldPath('pay',sel.dataset.pay), sel.value); toast(`${sel.dataset.pay} ${sel.value||'빈칸'}으로 변경`); }
     catch(e){ toast('저장 실패: '+e.message); } });
+  $('#listTbl').querySelectorAll('input[data-note]').forEach(inp=>{
+    const save=async()=>{ const r=ALL.find(x=>x.id===inp.dataset.note); const v=inp.value.trim(); if(!r||(r.note||'')===v) return;
+      try{ await db.collection(COL).doc(r.id).update({note:v}); r.note=v; toast(`${r.name} 비고 저장`); }catch(e){ toast('저장 실패: '+e.message); } };
+    inp.onchange=save; inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } };
+  });
+  if(keep){ const el=$('#listTbl').querySelector(`input[data-note="${keep.id}"]`); if(el){ el.value=keep.v; el.focus(); try{ el.setSelectionRange(keep.a,keep.z); }catch(e){} } }
   $('#listTbl').querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.in).update({entryAt:TS(),entryVia:'현황'}));
   $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name} 학생의 입소를 취소할까요?`)) db.collection(COL).doc(r.id).update({entryAt:firebase.firestore.FieldValue.delete(), entryVia:firebase.firestore.FieldValue.delete()}); });
 }
@@ -777,7 +786,7 @@ $('#xlsBtn').onclick=()=>{
   if(!S.length){ toast('이 시즌 명단이 없습니다'); return; }
   const rows=S.map(r=>{ const t=tsDate(r.entryAt), f=withTeachers(r).f||{}; const o={'수험번호':r.exam,'성별':r.gender||'','이름':r.name,'출신고':r.school||'','반':r.ban||'','그룹':r.group||'','학번':r.sid||''};
     FIELDS.forEach(([k,label])=>{ if(k==='LC') label=(selSeason==='윈터스쿨'?'학과담임':'L&C'); if(S.some(x=>(x.f||{})[k]!==undefined)||(k==='LC'&&f[k])||(k==='생활담임'&&f[k])) o[label]=f[k]??''; });
-    o['상태']=r.cancelled?'명단 제외':t?'입소':'미입소'; o['입소시간']=t?`${ymd(t)} ${hm(t)}`:''; o['처리 방법']=r.entryVia||''; return o; });
+    o['비고']=r.note||''; o['상태']=r.cancelled?'명단 제외':t?'입소':'미입소'; o['입소시간']=t?`${ymd(t)} ${hm(t)}`:''; o['처리 방법']=r.entryVia||''; return o; });
   const ws=XLSX.utils.json_to_sheet(rows); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,selSeason);
   XLSX.writeFile(wb,`${stamp()}_${selSeason} 입소 현황.xlsx`);
 };
