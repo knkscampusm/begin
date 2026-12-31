@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>강남대성기숙 의대관 · 시즌 ZERO 성적순 전형 대기</title>
+<script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@9.23.0/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Noto Sans KR','Malgun Gothic',-apple-system,sans-serif;background:#f0f0f0;color:#202124;padding:24px 16px 60px}
+  .hide{display:none!important}
+  .top-bar{background:#00ADAA;height:10px;border-radius:8px 8px 0 0}
+  .card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:22px 24px;margin-bottom:12px}
+  .card.head{border-radius:0 0 8px 8px}
+  .btn{border:none;border-radius:6px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;background:#00ADAA;color:#fff}
+  .btn:hover{background:#008C8A}.btn:disabled{background:#bbb;cursor:not-allowed}
+  .btn.line{background:#fff;color:#00ADAA;border:1px solid #00ADAA}.btn.line:hover{background:#E0F7F6}
+  .btn.green{background:#217346}.btn.green:hover{background:#1a5c38}
+  .btn.blue{background:#2b6cb0}.btn.blue:hover{background:#245a92}
+  .btn.sm{padding:5px 10px;font-size:12px}
+  .muted{color:#888;font-size:12.5px}
+  /* 학생 화면 */
+  #student{max-width:640px;margin:0 auto}
+  .s-title{text-align:right;font-size:14px;font-weight:500;margin-bottom:12px}
+  .s-desc{font-size:14px;line-height:1.8;color:#444}
+  .s-who{font-size:15px;margin-bottom:14px}.s-who b{font-size:17px}
+  .opt{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #e3e3e3;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:15px}
+  .opt:hover{background:#EAFAF9}.opt.on{border-color:#00ADAA;background:#E0F7F6}
+  .opt input{width:18px;height:18px;accent-color:#00ADAA}
+  .err{color:#c0392b;font-size:12.5px;margin-top:6px}
+  .done{text-align:center;padding:40px 24px}.done h2{color:#00ADAA;font-size:21px;margin-bottom:12px}.done p{font-size:14px;color:#555;line-height:1.8}
+  .contact{margin-top:20px;padding-top:18px;border-top:1px solid #eee;font-size:13px;color:#999}.contact b{display:block;color:#333;font-size:14px;margin-bottom:2px}
+  /* 관리자 */
+  #admin{max-width:1100px;margin:0 auto}
+  h1{font-size:21px;font-weight:600;margin-bottom:4px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  .stat{background:#fff;border-radius:8px;padding:12px 16px;box-shadow:0 1px 3px rgba(0,0,0,.1)}.stat small{color:#888;font-size:12px}.stat b{display:block;font-size:24px;margin-top:2px}
+  .stat.w b{color:#1e7e4a}.stat.c b{color:#c0392b}.stat.n b{color:#999}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{border:1px solid #ddd;background:#fff;color:#666;padding:7px 14px;font-size:13px;font-weight:600;border-radius:6px;cursor:pointer}
+  .tab.on{background:#00ADAA;color:#fff;border-color:#00ADAA}
+  input[type=text],input[type=email],input[type=password],select,textarea{border:1px solid #ddd;border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fafafa;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:#00ADAA;background:#fff}
+  .tblwrap{overflow:auto;max-height:620px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 8px;text-align:left;border-bottom:1px solid #eee;white-space:nowrap}
+  th{color:#888;font-weight:500;font-size:12px;position:sticky;top:0;background:#fff}
+  .badge{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:10px}
+  .b-wait{background:#e3f6e9;color:#1e7e4a}.b-cancel{background:#fdecea;color:#c0392b}.b-none{background:#eee;color:#888}
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;align-items:center;justify-content:center;padding:20px}
+  .modal.open{display:flex}
+  .mbox{background:#fff;border-radius:10px;padding:22px 24px;width:min(640px,100%);max-height:88vh;overflow:auto;position:relative}
+  .mbox h3{font-size:16px;margin-bottom:12px}
+  .x{position:absolute;top:16px;right:20px;cursor:pointer;color:#888;font-size:18px}
+  .drop{border:2px dashed #7FDAD8;border-radius:8px;padding:24px;text-align:center;color:#888;font-size:13px;cursor:pointer}
+  .drop:hover,.drop.over{background:#EAFAF9;border-color:#00ADAA}
+  .pv{margin-top:12px;font-size:13px;line-height:1.8}
+  #login{max-width:360px;margin:80px auto}
+  #login input{width:100%;margin-bottom:10px;padding:10px 12px;font-size:14px}
+  #login .btn{width:100%;padding:11px;font-size:14px}
+  @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<!-- ───────── 학생(학부모) 응답 화면: ?c=수험번호 ───────── -->
+<div id="student" class="hide">
+  <div id="s-loading" class="card" style="text-align:center;color:#888">정보를 불러오는 중입니다…</div>
+  <div id="s-error" class="card hide" style="text-align:center">
+    <h2 style="color:#c0392b;font-size:19px;margin-bottom:10px">링크를 확인할 수 없습니다</h2>
+    <p class="s-desc">전달받으신 링크가 정확한지 다시 확인해 주세요.<br>문제가 계속되면 행정실(031-8010-0010)로 문의해 주세요.</p>
+  </div>
+  <div id="s-form" class="hide">
+    <div class="top-bar"></div>
+    <div class="card head">
+      <div class="s-title">강남대성기숙 의대관</div>
+      <div class="s-desc">강남대성기숙 의대관 시즌 ZERO 성적순 전형에 지원해 주셔서 감사합니다.<br>
+      이번 시즌 ZERO 성적순 전형의 높은 경쟁률로 인해 <b>대기자</b>가 되셨음을 안내드립니다.<br>
+      대기 희망 여부를 선택해 주세요.</div>
+    </div>
+    <div class="card">
+      <div class="s-who"><b id="s-name">-</b> 학생 (수험번호 <span id="s-sid">-</span>)</div>
+      <label class="opt"><input type="radio" name="resp" value="wait"> 대기를 희망합니다.</label>
+      <label class="opt"><input type="radio" name="resp" value="cancel"> 대기를 희망하지 않습니다.</label>
+      <div class="err hide" id="s-err">대기 희망 여부를 선택해 주세요.</div>
+      <div class="muted hide" id="s-prev" style="margin-top:8px"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn" id="s-submit" style="padding:12px 32px;font-size:15px">제출</button></div>
+  </div>
+  <div id="s-done" class="card done hide">
+    <h2 id="s-done-title">✅ 응답이 접수되었습니다</h2>
+    <p id="s-done-desc"></p>
+    <div class="contact"><b>강남대성기숙 의대관</b>031-8010-0010</div>
+  </div>
+</div>
+
+<!-- ───────── 관리자 로그인 ───────── -->
+<div id="login" class="hide">
+  <div class="top-bar"></div>
+  <form class="card head" id="login-form">
+    <h2 style="font-size:18px;margin-bottom:4px">성적순 전형 대기자 관리</h2>
+    <p class="muted" style="margin-bottom:16px">관리자 계정으로 로그인해 주세요.</p>
+    <input type="email" id="login-email" placeholder="이메일" autocomplete="username" required>
+    <input type="password" id="login-pw" placeholder="비밀번호" autocomplete="current-password" required>
+    <button class="btn" type="submit" id="login-btn">로그인</button>
+    <div class="err" id="login-err"></div>
+  </form>
+</div>
+
+<!-- ───────── 관리자 화면 ───────── -->
+<div id="admin" class="hide">
+  <h1>시즌 ZERO 성적순 전형 대기자 관리</h1>
+  <div class="muted">엑셀(차수 · 수험번호 · 이름)을 올리고, 문자 발송용 엑셀을 내려받아 보냅니다. 응답은 실시간으로 반영됩니다.</div>
+  <div class="bar">
+    <button class="btn line" id="btn-upload">명단 업로드</button>
+    <button class="btn line" id="btn-sms">문자 내용</button>
+    <button class="btn green" id="btn-sms-xlsx">문자 발송 엑셀</button>
+    <button class="btn blue" id="btn-result-xlsx">응답 결과 엑셀</button>
+    <span style="margin-left:auto"></span>
+    <button class="btn line sm" id="btn-logout">로그아웃</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>대상</small><b id="st-all">0</b></div>
+    <div class="stat w"><small>대기 희망</small><b id="st-wait">0</b></div>
+    <div class="stat c"><small>대기 희망 안 함</small><b id="st-cancel">0</b></div>
+    <div class="stat n"><small>미응답</small><b id="st-none">0</b></div>
+  </div>
+  <div class="top-bar"></div>
+  <div class="card head">
+    <div class="bar" style="margin-top:0">
+      <div class="tabs" id="tabs"></div>
+      <select id="f-resp"><option value="">전체 응답</option><option value="wait">대기 희망</option><option value="cancel">대기 희망 안 함</option><option value="none">미응답</option></select>
+      <input type="text" id="f-q" placeholder="이름 / 수험번호 검색" style="width:180px">
+      <span class="muted" id="cnt" style="margin-left:auto"></span>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>차수</th><th>수험번호</th><th>이름</th><th>응답</th><th>응답 시각</th><th>응답 변경 기록</th><th>개인 링크</th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="7" class="muted" style="text-align:center;padding:24px">불러오는 중…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- 모달: 명단 업로드 -->
+<div class="modal" id="m-upload"><div class="mbox">
+  <span class="x" data-close="m-upload">✕</span>
+  <h3>명단 업로드</h3>
+  <p class="muted" style="margin-bottom:10px">엑셀 머리글: <b>차수, 수험번호, 이름</b> (차수 예: 1차, 2차)<br>
+  이미 있는 학생은 차수·이름만 갱신되고 응답은 그대로 남습니다. 파일에 없는 학생은 지우지 않습니다.</p>
+  <div class="drop" id="drop">엑셀 파일을 끌어다 놓거나 눌러서 선택 (.xlsx)<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
+  <div class="pv hide" id="pv"></div>
+  <div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn hide" id="btn-save">저장</button><span class="muted" id="up-msg"></span></div>
+</div></div>
+
+<!-- 모달: 문자 내용 -->
+<div class="modal" id="m-sms"><div class="mbox">
+  <span class="x" data-close="m-sms">✕</span>
+  <h3>문자 내용</h3>
+  <p class="muted" style="margin-bottom:8px">문자 발송 엑셀의 열 순서가 <b>수험번호 → {필드1}, 이름 → {필드2}, 개인 링크 → {필드3}</b>입니다.</p>
+  <textarea id="sms-text" style="width:100%;min-height:340px;line-height:1.6"></textarea>
+  <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn" id="btn-sms-save">저장</button><button class="btn blue" id="btn-sms-copy">복사</button><span class="muted" id="sms-msg"></span></div>
+</div></div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBuQmV1fnv_ojIGReUvirBr_ZArQmQPaJM",
+  authDomain: "campums-waiting-list.firebaseapp.com",
+  projectId: "campums-waiting-list",
+  storageBucket: "campums-waiting-list.firebasestorage.app",
+  messagingSenderId: "1039522847321",
+  appId: "1:1039522847321:web:095f1d8b94bf33a2976f48"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const COL = 'grade_waitlist';            // 학생 1명 = 문서 1개 (문서 ID = 수험번호)
+const CFG = 'grade_waitlist_config';     // 문자 내용 저장
+const BASE_URL = 'https://knkscampusm.github.io/grade_waitlist/';
+const RESP = { wait:'대기 희망', cancel:'대기 희망 안 함' };
+const DEFAULT_SMS = `[강남대성기숙 의대관]
+안녕하세요
+강남대성기숙 의대관 시즌 ZERO 성적순 전형에 지원해 주셔서 감사합니다.
+{필드2}(수험번호 {필드1}) 학생은 이번 시즌 ZERO 성적순 전형의 높은 경쟁률로 인해 “대기자”가 되셨음을 안내드립니다.
+
+오늘(12/26) 홈페이지 합격자 조회 시 불합격으로 안내되오나, 이 문자를 수신하신 경우 대기자에 해당 되십니다.
+
+대기를 희망하시거나, 원치 않으시는 경우 아래 링크에서 응답 부탁드립니다. 감사합니다.
+☞ 링크 : {필드3}
+
+감사합니다.
+Good Better Best`;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const tsDate = t => t && t.toDate ? t.toDate() : (t instanceof Date ? t : (t ? new Date(t) : null));
+const fmt = d => d ? `${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
+const linkOf = sid => `${BASE_URL}?c=${encodeURIComponent(sid)}`;
+
+const params = new URLSearchParams(location.search);
+const SID = (params.get('c') || '').trim();
+if (SID) studentMode(); else adminMode();
+
+/* ════════════ 학생(학부모) 응답 ════════════ */
+async function studentMode(){
+  $('#student').classList.remove('hide');
+  let prev = null;
+  try{
+    const snap = await db.collection(COL).doc(SID).get();
+    if(!snap.exists || SID.startsWith('_')) throw new Error('none');
+    const s = snap.data(); prev = s.response || null;
+    $('#s-name').textContent = s.name || '-'; $('#s-sid').textContent = s.sid || SID;
+    if(prev){
+      const r = document.querySelector(`input[name=resp][value=${prev}]`); if(r){ r.checked = true; r.closest('.opt').classList.add('on'); }
+      $('#s-prev').textContent = `이미 '${RESP[prev]}'(으)로 응답하셨습니다. 변경하시려면 다시 선택 후 제출해 주세요.`; $('#s-prev').classList.remove('hide');
+    }
+    $('#s-loading').classList.add('hide'); $('#s-form').classList.remove('hide');
+  }catch(e){ $('#s-loading').classList.add('hide'); $('#s-error').classList.remove('hide'); return; }
+
+  document.querySelectorAll('input[name=resp]').forEach(r => r.onchange = () => {
+    document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.contains(r) && r.checked));
+    $('#s-err').classList.add('hide');
+  });
+  $('#s-submit').onclick = async () => {
+    const c = document.querySelector('input[name=resp]:checked');
+    if(!c){ $('#s-err').classList.remove('hide'); return; }
+    const btn = $('#s-submit'); btn.disabled = true; btn.textContent = '제출 중…';
+    try{
+      await db.collection(COL).doc(SID).update({
+        response: c.value,
+        respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        history: firebase.firestore.FieldValue.arrayUnion({ response: c.value, at: new Date().toISOString() })
+      });
+      $('#s-form').classList.add('hide'); $('#s-done').classList.remove('hide');
+      $('#s-done-desc').innerHTML = c.value === 'wait'
+        ? '대기 희망으로 접수되었습니다.<br>대기 순번에 따라 충원 시 별도로 안내드리겠습니다.<br>감사합니다.'
+        : '대기 희망 안 함으로 접수되었습니다.<br>지원해 주셔서 감사합니다.';
+      window.scrollTo({top:0,behavior:'smooth'});
+    }catch(e){ alert('제출에 실패했습니다. 잠시 후 다시 시도해 주세요.\n(' + e.message + ')'); btn.disabled = false; btn.textContent = '제출'; }
+  };
+}
+
+/* ════════════ 관리자 ════════════ */
+function adminMode(){
+  const auth = firebase.auth(); let started = false;
+  auth.onAuthStateChanged(u => {
+    if(u){ $('#login').classList.add('hide'); $('#admin').classList.remove('hide'); if(!started){ started = true; startAdmin(); } }
+    else { if(started){ location.reload(); return; } $('#login').classList.remove('hide'); $('#admin').classList.add('hide'); }
+  });
+  $('#login-form').onsubmit = async e => {
+    e.preventDefault(); const b = $('#login-btn'); b.disabled = true; b.textContent = '로그인 중…'; $('#login-err').textContent = '';
+    try{ await auth.signInWithEmailAndPassword($('#login-email').value.trim(), $('#login-pw').value); }
+    catch(ex){ $('#login-err').textContent = '로그인에 실패했습니다. 이메일/비밀번호를 확인해 주세요.'; }
+    finally{ b.disabled = false; b.textContent = '로그인'; }
+  };
+  $('#btn-logout').onclick = () => auth.signOut();
+}
+
+let ALL = [], TAB = '__all__', PLAN = null;
+function startAdmin(){
+  document.querySelectorAll('[data-close]').forEach(el => el.onclick = () => $('#'+el.dataset.close).classList.remove('open'));
+  document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if(e.target === m) m.classList.remove('open'); });
+  $('#btn-upload').onclick = () => { $('#pv').classList.add('hide'); $('#btn-save').classList.add('hide'); $('#up-msg').textContent = ''; $('#m-upload').classList.add('open'); };
+  $('#btn-sms').onclick = () => $('#m-sms').classList.add('open');
+  $('#f-resp').onchange = render; $('#f-q').oninput = render;
+
+  db.collection(COL).onSnapshot(snap => {
+    ALL = snap.docs.map(d => ({ id:d.id, ...d.data({serverTimestamps:'estimate'}) }));
+    render();
+  }, err => { $('#tbody').innerHTML = `<tr><td colspan="7" style="color:#c0392b;text-align:center;padding:24px">불러오기 실패: ${esc(err.message)}</td></tr>`; });
+
+  db.collection(CFG).doc('sms').get().then(s => { $('#sms-text').value = (s.exists && s.data().text) || DEFAULT_SMS; }).catch(() => { $('#sms-text').value = DEFAULT_SMS; });
+  $('#btn-sms-save').onclick = async () => {
+    try{ await db.collection(CFG).doc('sms').set({ text:$('#sms-text').value, updatedAt:firebase.firestore.FieldValue.serverTimestamp() }, {merge:true}); $('#sms-msg').textContent = '저장되었습니다.'; }
+    catch(e){ $('#sms-msg').textContent = '저장 실패: ' + e.message; }
+  };
+  $('#btn-sms-copy').onclick = () => navigator.clipboard.writeText($('#sms-text').value).then(() => $('#sms-msg').textContent = '복사되었습니다.', () => $('#sms-msg').textContent = '복사에 실패했습니다.');
+
+  // 업로드
+  const drop = $('#drop');
+  drop.onclick = () => $('#file').click();
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); };
+  $('#file').onchange = () => { if($('#file').files[0]) readFile($('#file').files[0]); $('#file').value = ''; };
+  $('#btn-save').onclick = saveUpload;
+
+  $('#btn-sms-xlsx').onclick = () => {
+    const list = filtered();
+    if(!list.length){ alert('내보낼 학생이 없습니다. (현재 탭/필터 조건을 확인해 주세요)'); return; }
+    xlsx(list.map(s => ({ '수험번호':s.sid, '이름':s.name, '개인 링크':linkOf(s.sid) })), [12,10,50], '문자발송');
+    navigator.clipboard.writeText($('#sms-text').value).then(() => alert(`엑셀 다운로드 완료 + 문자 내용이 복사되었습니다. (${list.length}명)`), () => {});
+  };
+  $('#btn-result-xlsx').onclick = () => {
+    const list = filtered();
+    if(!list.length){ alert('내보낼 학생이 없습니다.'); return; }
+    xlsx(list.map(s => ({ '차수':s.round||'', '수험번호':s.sid, '이름':s.name, '응답':RESP[s.response]||'미응답', '응답 시각':fmt(tsDate(s.respondedAt)) })), [8,12,10,14,14], '응답결과');
+  };
+}
+
+function xlsx(rows, widths, name){
+  const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = widths.map(w => ({wch:w}));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, name);
+  const d = new Date(); XLSX.writeFile(wb, `${name}_${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`);
+}
+
+function students(){ return ALL.filter(s => !s.id.startsWith('_')); }
+const roundNum = r => parseInt(String(r||'').replace(/\D/g,'')) || 999;
+function filtered(){
+  const q = $('#f-q').value.trim().toLowerCase(), f = $('#f-resp').value;
+  return students().filter(s => {
+    if(TAB !== '__all__' && (s.round||'') !== TAB) return false;
+    if(q && !(String(s.name||'').toLowerCase().includes(q) || String(s.sid||'').includes(q))) return false;
+    if(f === 'none' && s.response) return false;
+    if(f && f !== 'none' && s.response !== f) return false;
+    return true;
+  }).sort((a,b) => roundNum(a.round)-roundNum(b.round) || String(a.sid).localeCompare(String(b.sid), undefined, {numeric:true}));
+}
+function render(){
+  const all = students();
+  const rounds = [...new Set(all.map(s => s.round||''))].sort((a,b) => roundNum(a)-roundNum(b));
+  if(TAB !== '__all__' && !rounds.includes(TAB)) TAB = '__all__';
+  $('#tabs').innerHTML = [['__all__',`전체 (${all.length})`], ...rounds.map(r => [r, `${r||'차수 없음'} (${all.filter(s=>(s.round||'')===r).length})`])]
+    .map(([k,l]) => `<button class="tab ${k===TAB?'on':''}" data-k="${esc(k)}">${esc(l)}</button>`).join('');
+  $('#tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { TAB = b.dataset.k; render(); });
+
+  const scope = TAB === '__all__' ? all : all.filter(s => (s.round||'') === TAB);
+  $('#st-all').textContent = scope.length;
+  $('#st-wait').textContent = scope.filter(s => s.response === 'wait').length;
+  $('#st-cancel').textContent = scope.filter(s => s.response === 'cancel').length;
+  $('#st-none').textContent = scope.filter(s => !s.response).length;
+
+  const list = filtered(); $('#cnt').textContent = `${list.length}명`;
+  if(!list.length){ $('#tbody').innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">조건에 맞는 학생이 없습니다.</td></tr>'; return; }
+  $('#tbody').innerHTML = list.map(s => {
+    const badge = s.response ? `<span class="badge b-${s.response}">${RESP[s.response]}</span>` : '<span class="badge b-none">미응답</span>';
+    const hist = Array.isArray(s.history) && s.history.length > 1 ? s.history.slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(h => RESP[h.response]||h.response).join(' → ') : '';
+    return `<tr><td>${esc(s.round||'')}</td><td>${esc(s.sid)}</td><td>${esc(s.name)}</td><td>${badge}</td><td>${esc(fmt(tsDate(s.respondedAt)))}</td>
+      <td class="muted">${esc(hist)}</td><td><button class="btn line sm" data-link="${esc(linkOf(s.sid))}">링크 복사</button></td></tr>`;
+  }).join('');
+  $('#tbody').querySelectorAll('[data-link]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.link).then(() => { b.textContent = '복사됨!'; setTimeout(() => b.textContent = '링크 복사', 1200); }, () => alert(b.dataset.link)));
+}
+
+/* 엑셀 업로드: 차수 · 수험번호 · 이름 */
+function readFile(file){
+  const rd = new FileReader();
+  rd.onload = e => {
+    const wb = XLSX.read(e.target.result, {type:'array'});
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:''});
+    const norm = v => String(v ?? '').replace(/\s/g,'');
+    const hi = rows.slice(0,10).findIndex(r => r.some(c => norm(c) === '수험번호'));
+    if(hi < 0){ alert('"수험번호" 머리글을 찾지 못했습니다. (차수, 수험번호, 이름)'); return; }
+    const H = rows[hi].map(norm), cR = H.findIndex(h => h === '차수'), cS = H.indexOf('수험번호'), cN = H.findIndex(h => h === '이름' || h === '성명');
+    if(cN < 0){ alert('"이름" 머리글을 찾지 못했습니다.'); return; }
+    const byId = new Map(students().map(s => [s.id, s])), seen = new Set(), dup = [];
+    const add = [], upd = [], same = [];
+    rows.slice(hi+1).forEach(r => {
+      const sid = String(r[cS] ?? '').trim().replace(/\.0$/,''); if(!sid) return;
+      if(seen.has(sid)){ dup.push(sid); return; } seen.add(sid);
+      let round = cR >= 0 ? String(r[cR] ?? '').trim() : ''; if(/^\d+$/.test(round)) round += '차';
+      const item = { sid, name:String(r[cN] ?? '').trim(), round };
+      const old = byId.get(sid);
+      if(!old) add.push(item); else if(old.name !== item.name || (old.round||'') !== item.round) upd.push(item); else same.push(item);
+    });
+    PLAN = { add, upd };
+    const byRound = {}; [...add, ...upd, ...same].forEach(x => byRound[x.round||'차수 없음'] = (byRound[x.round||'차수 없음']||0) + 1);
+    $('#pv').innerHTML = `<b>${esc(file.name)}</b><br>신규 <b>${add.length}</b>명 · 차수/이름 변경 <b>${upd.length}</b>명 · 동일 ${same.length}명`
+      + `<br><span class="muted">파일 안 차수별: ${Object.entries(byRound).map(([k,v]) => `${esc(k)} ${v}명`).join(' · ')}</span>`
+      + (upd.length ? `<br><span class="muted">변경: ${upd.slice(0,10).map(x => esc(`${x.name}(${x.sid})`)).join(', ')}${upd.length>10?' …':''} — 응답은 유지됩니다</span>` : '')
+      + (dup.length ? `<br><span style="color:#c0392b">파일 안에 중복된 수험번호 ${dup.length}건(첫 줄만 사용): ${esc(dup.slice(0,10).join(', '))}</span>` : '');
+    $('#pv').classList.remove('hide');
+    const n = add.length + upd.length; $('#btn-save').classList.toggle('hide', !n); $('#btn-save').disabled = false;
+    $('#up-msg').textContent = n ? '' : '저장할 변경이 없습니다.';
+  };
+  rd.readAsArrayBuffer(file);
+}
+async function saveUpload(){
+  if(!PLAN) return;
+  const ops = [...PLAN.add.map(x => ['add',x]), ...PLAN.upd.map(x => ['upd',x])];
+  $('#btn-save').disabled = true; $('#up-msg').textContent = '저장 중…';
+  try{
+    const TS = firebase.firestore.FieldValue.serverTimestamp();
+    for(let i = 0; i < ops.length; i += 400){
+      const b = db.batch();
+      ops.slice(i, i+400).forEach(([k,x]) => {
+        const ref = db.collection(COL).doc(x.sid);
+        if(k === 'add') b.set(ref, { sid:x.sid, name:x.name, round:x.round, response:null, uploadedAt:TS });
+        else b.update(ref, { name:x.name, round:x.round, uploadedAt:TS });
+      });
+      await b.commit();
+    }
+    $('#up-msg').textContent = `저장 완료 (신규 ${PLAN.add.length}명, 변경 ${PLAN.upd.length}명)`; PLAN = null; $('#btn-save').classList.add('hide');
+  }catch(e){ $('#up-msg').textContent = '저장 실패: ' + e.message; $('#btn-save').disabled = false; }
+}
+</script>
+</body>
+</html>
