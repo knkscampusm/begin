@@ -266,7 +266,7 @@ async function studentMode(){
     if(!c){ $('#s-err').classList.remove('hide'); return; }
     const btn = $('#s-submit'); btn.disabled = true; btn.textContent = '제출 중…';
     try{
-      await db.collection(COL).doc(SID).update({
+      if(prev !== c.value) await db.collection(COL).doc(SID).update({   // 같은 값으로 다시 제출하면 저장하지 않음
         response: c.value,
         respondedAt: firebase.firestore.FieldValue.serverTimestamp(),
         history: firebase.firestore.FieldValue.arrayUnion({ response: c.value, at: new Date().toISOString() })
@@ -397,7 +397,9 @@ function render(){
   if(!list.length){ $('#tbody').innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center;padding:24px">조건에 맞는 학생이 없습니다.</td></tr>'; return; }
   $('#tbody').innerHTML = list.map(s => {
     const badge = s.response ? `<span class="badge b-${s.response}">${RESP[s.response]}</span>` : '<span class="badge b-none">미응답</span>';
-    const hist = Array.isArray(s.history) && s.history.length > 1 ? s.history.slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(h => RESP[h.response]||h.response).join(' → ') : '';
+    // 응답이 실제로 바뀐 경우만 기록 표시 (같은 값으로 다시 제출한 건 무시)
+    const seq = (Array.isArray(s.history) ? s.history.slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))) : []).map(h => h.response).filter((v,i,a) => i === 0 || v !== a[i-1]);
+    const hist = seq.length > 1 ? seq.map(v => RESP[v]||v).join(' → ') : '';
     return `<tr><td>${esc(s.type||'')}</td><td>${esc(s.round||'')}</td><td>${esc(s.sid)}</td><td>${esc(s.gender||'')}</td><td>${esc(s.name)}</td><td>${esc(s.phone||'')}</td><td>${esc(s.parentPhone||'')}</td><td>${badge}</td><td>${esc(fmt(tsDate(s.respondedAt)))}</td>
       <td class="muted">${esc(hist)}</td><td><button class="btn line sm" data-link="${esc(linkOf(s.sid))}">링크 복사</button></td></tr>`;
   }).join('');
