@@ -17,6 +17,7 @@ header{background:var(--p);color:#fff;padding:12px 16px;display:flex;align-items
 header h1{font-size:17px;margin:0;font-weight:700}
 #ver{font-size:11px;opacity:.7}#conn{font-size:12px;opacity:.9}
 .tabs{display:flex;gap:4px;margin-left:auto}
+.btn.del{background:#fff;color:var(--bad,#c0392b);border:1px solid #f0c4be}.btn.del:hover{background:#fdecea}
 .foot{text-align:center;padding:28px 0 36px}.foot img{height:30px;opacity:.85}
 .tabs button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:14px;cursor:pointer}
 .tabs button.on{background:#fff;color:var(--pd);font-weight:700}
@@ -134,7 +135,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_21:06</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_21:14</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -383,7 +384,7 @@ db.collection(COL).onSnapshot({includeMetadataChanges:true}, snap=>{
   const meta=snap.docs.find(d=>d.id==='_meta'); META = meta ? meta.data() : {};
   const st=snap.docs.find(d=>d.id==='_teachers'); TEACH = st ? (st.data().seasons||{}) : {};
   const rc=snap.docs.find(d=>d.id==='_receipt'); RCPT = rc ? (rc.data().seasons||{}) : {};
-  ALL = snap.docs.filter(d=>!d.id.startsWith('_')).map(d=>({id:d.id, ...d.data({serverTimestamps:'estimate'})}));
+  ALL = snap.docs.filter(d=>!d.id.startsWith('_')).map(d=>({id:d.id, ...d.data({serverTimestamps:'estimate'})})).filter(r=>!r.deleted);   // 현황에서 삭제한 학생은 어디에도 안 보임
   BY_EXAM={}; ALL.forEach(r=>{ const k=String(r.exam); (BY_EXAM[k]=BY_EXAM[k]||[]).push(r); });
   loaded=true;
   $('#conn').textContent = snap.metadata.fromCache ? '● 오프라인(저장 후 자동 전송)' : `● 연결됨 · ${ALL.length}명`;
@@ -773,7 +774,7 @@ function renderList(){
        <td><input class="note" data-note="${r.id}" value="${esc(noteOf(r))}" placeholder="예: 1/5 입소예정"></td><td class="l">${esc(f['독서실']||'')}</td><td>${esc(f['기숙사']||'')}</td>
        ${payCell(r,f,'단체복비')}${payCell(r,f,'교재비')}${payCell(r,f,'콘텐츠비')}
        <td>${t?esc(fmtDT(t)):(r.cancelled?'<span class="muted">명단 제외</span>':'')}</td>
-       <td>${t?`<button class="btn sm gray" data-un="${r.id}">입소 취소</button>`:r.cancelled?'':`<button class="btn sm" data-in="${r.id}">입소</button>`}</td></tr>`; }).join('');
+       <td style="white-space:nowrap">${t?`<button class="btn sm gray" data-un="${r.id}">입소 취소</button>`:`${r.cancelled?'':`<button class="btn sm" data-in="${r.id}">입소</button> `}<button class="btn sm del" data-del="${r.id}">삭제</button>`}</td></tr>`; }).join('');
   $('#listTbl').querySelectorAll('select[data-pay]').forEach(sel=>sel.onchange=async()=>{
     try{ await db.collection(COL).doc(sel.dataset.id).update(new firebase.firestore.FieldPath('pay',sel.dataset.pay), sel.value); toast(`${sel.dataset.pay} ${sel.value||'빈칸'}으로 변경`); }
     catch(e){ toast('저장 실패: '+e.message); } });
@@ -783,6 +784,11 @@ function renderList(){
     inp.onchange=save; inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } };
   });
   if(keep){ const el=$('#listTbl').querySelector(`input[data-note="${keep.id}"]`); if(el){ el.value=keep.v; el.focus(); try{ el.setSelectionRange(keep.a,keep.z); }catch(e){} } }
+  $('#listTbl').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    const r=ALL.find(x=>x.id===b.dataset.del); if(!r) return;
+    if(!confirm(`${r.name}(수험번호 ${r.exam}) 학생을 정말 삭제하시겠습니까?\n\n삭제하면 입소 체크·현황·검색 어디에도 나오지 않습니다.\n(나중에 이 학생이 들어 있는 원생 마스터를 다시 올리면 새로 추가됩니다)`)) return;
+    try{ await db.collection(COL).doc(r.id).update({deleted:true, deletedAt:TS()}); toast(`${r.name} 삭제됨`); }catch(e){ toast('삭제 실패: '+e.message); }
+  });
   $('#listTbl').querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>db.collection(COL).doc(b.dataset.in).update({entryAt:TS(),entryVia:'현황'}));
   $('#listTbl').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const r=ALL.find(x=>x.id===b.dataset.un); if(confirm(`${r.name} 학생의 입소를 취소할까요?`)) db.collection(COL).doc(r.id).update({entryAt:firebase.firestore.FieldValue.delete(), entryVia:firebase.firestore.FieldValue.delete()}); });
 }
@@ -1125,7 +1131,7 @@ $('#saveBtn').onclick=async()=>{
   try{
     const ops=[];
     const body=r=>({season:S, exam:r.exam, name:r.name, school:r.school||'', gender:r.gender, ban:r.ban, group:r.group, sid:r.sid, f:r.f, cancelled:false, cancelledAt:'', uploadedAt:TS()});
-    PLAN.add.forEach(r=>ops.push({id:id(r.exam), data:body(r), full:true}));
+    PLAN.add.forEach(r=>ops.push({id:id(r.exam), data:{...body(r), deleted:false}, full:true}));   // 삭제했던 학생이 파일에 다시 있으면 되살림
     PLAN.change.forEach(({r,o})=>ops.push({id:o.id, data:body(r), full:false}));
     PLAN.restore.forEach(({r,o})=>ops.push({id:o.id, data:body(r), full:false}));
     PLAN.gone.forEach(o=>ops.push({id:o.id, data:{cancelled:true, cancelledAt:'파일에 없음', uploadedAt:TS()}, full:false}));
