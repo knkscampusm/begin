@@ -175,7 +175,7 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const COL = 'grade_waitlist';            // 학생 1명 = 문서 1개 (문서 ID = 수험번호)
 const CFG = 'grade_waitlist_config';     // 문자 내용 저장
-const BASE_URL = 'https://knkscampusm.github.io/grade_waitlist/';
+const BASE_URL = location.origin + location.pathname.replace(/index\.html$/,'');   // 올린 위치 그대로 개인 링크 주소가 됨
 const RESP = { wait:'대기 희망', cancel:'대기 희망 안 함' };
 const DEFAULT_SMS = `[강남대성기숙 의대관]
 안녕하세요
