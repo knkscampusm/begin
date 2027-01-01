@@ -21,6 +21,7 @@ header h1{font-size:17px;margin:0;font-weight:700}
 .stat.chk{cursor:pointer}.stat.chk:hover{border-color:var(--bad,#c0392b)}
 .tiles-h{font-size:15px;margin:18px 2px 10px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile .tn{font-size:11.5px;color:#b45309;line-height:1.55}.tile .tn b{color:#92400e}
 .tile .tf{font-size:12px;color:#475569;background:#f1f5f9;border-radius:6px;padding:5px 8px;line-height:1.5}.tile .tf b{color:#0f766e;margin-right:2px}
 @media(max-width:760px){.tiles{grid-template-columns:1fr}}
 .tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
@@ -148,7 +149,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_14:48</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_14:58</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -237,7 +238,7 @@ select.pay.paid{color:#15803d}
   <div class="tiles">
     <div class="tile"><div class="tt">미납자 명단</div><div class="td">단체복비 · 교재비 · 콘텐츠비 미납/완납 반영</div><div class="tf"><b>양식</b> DSA <b>미납자 명단</b> 엑셀 그대로 (수험번호 · 미납상세 · 발급계좌)</div><button class="btn sm" data-m="m_pay">업로드</button></div>
     <div class="tile"><div class="tt">단체복 사이즈</div><div class="td">단체복 · 후드집업 사이즈 반영</div><div class="tf"><b>양식</b> 수험번호 · 단체복 사이즈(상/하의 SET) · 단체복 사이즈(후드집업)</div><button class="btn sm" data-m="m_size">업로드</button></div>
-    <div class="tile"><div class="tt">독서실 배정</div><div class="td">독서실 자리(층-[구역]-번호) 반영</div><div class="tf"><b>양식</b> 수험번호 · 독서실 동 · 층 · 번호</div><button class="btn sm" data-m="m_room">업로드</button></div>
+    <div class="tile"><div class="tt">독서실 배정</div><div class="td">독서실 자리(층-[구역]-번호) 반영</div><div class="tf"><b>양식</b> 수험번호 · 독서실 동 · 층 · 번호</div><div class="tn">※ Q1-1·Q1-2·Q1-3 구역은 파일에 L층이라고 있어도 <b>Q동</b>으로 표시<br>※ Q1-4 구역만 <b>L층</b> · Q3-*, Q4-* 등은 파일의 층 그대로</div><button class="btn sm" data-m="m_room">업로드</button></div>
   </div>
   <h3 class="tiles-h">설정 · 발송</h3>
   <div class="tiles">
@@ -287,7 +288,7 @@ select.pay.paid{color:#15803d}
 <div class="modal" id="smsModal">
   <div class="mbox" style="width:min(640px,100%)">
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0" id="smsMTitle">문자 내용</h3><button class="btn gray sm" id="smsClose">닫기</button></div>
-    <p class="muted" style="margin:0 0 8px">{필드1} 반 · {필드2} 그룹 · {필드3} 학번 · {필드4} 이름 · {필드5} 생활담임 · {필드6} 생활담임 연락처 · {필드7} 학과담임(윈터)/L&amp;C</p>
+    <p class="muted" style="margin:0 0 8px">{필드1} 반 · {필드2} 그룹 · {필드3} 학번 · {필드4} 이름 · {필드5} 생활담임 · {필드6} 생활담임 연락처 · {필드7} 학과담임(윈터)/L&amp;C · {필드8} 보호자 이름 · {필드9} 보호자 연락처</p>
     <textarea id="smsText" style="width:100%;height:46vh;border:1px solid #cfd5db;border-radius:8px;padding:10px;font:14px/1.6 'Malgun Gothic',sans-serif"></textarea>
     <div class="row" style="margin-top:10px"><span class="muted" id="smsTMsg"></span><button class="btn" id="smsSave" style="margin-left:auto">저장</button></div>
   </div>
@@ -345,7 +346,7 @@ select.pay.paid{color:#15803d}
     <div class="row" style="margin-bottom:6px"><span class="muted">대상</span>
       <select id="smsSeason"></select><select id="smsWho"><option value="in">입소한 학생만</option><option value="all">전체 (미입소 포함)</option></select><button class="btn line sm" id="smsEdit">문자 내용</button></div>
     <p class="muted" style="margin:0 0 8px">원생마스터(인적 사항 숨김 해제) 파일을 올리면 <b>보호자HP</b>로 문자 발송용 엑셀을 받고 문자 내용이 복사됩니다. 연락처는 저장하지 않습니다.<br>
-    열 순서: 연락처 · 반({필드1}) · 그룹({필드2}) · 학번({필드3}) · 이름({필드4}) · 생활담임({필드5}) · 생활담임 연락처({필드6}) · 학과담임/L&amp;C({필드7})</p>
+    엑셀 양식: <b>전화번호</b>(- 없이) · 반({필드1}) · 그룹({필드2}) · 학번({필드3}) · 이름({필드4}) · 생활담임({필드5}) · 생활담임 연락처({필드6}) · 학과담임/L&amp;C({필드7}) · 보호자({필드8}) · 보호자 연락처({필드9})</p>
     <div class="drop" id="smsDrop">원생마스터 파일을 끌어오거나 눌러서 선택<input type="file" id="smsFile" accept=".xlsx,.xls,.csv" hidden></div>
     <div class="muted" id="smsMsg" style="margin-top:6px"></div>
   
@@ -1076,6 +1077,9 @@ const SMS_DEFAULT={ '윈터스쿨':`[강남대성기숙 의대관]
 ■ 디멤버 회원가입 등 안내 : 
 https://m.site.naver.com/1YDfE
 
+디멤버 회원가입은 접수 시 입력하신 보호자 정보로 가입 가능합니다.
+학부모명 : {필드8} (연락처 {필드9})
+
 감사합니다.
 
 Good Better Best
@@ -1102,23 +1106,23 @@ function smsBuild(file){
     const wb=XLSX.read(e.target.result,{type:'array'}); const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
     const hi=rows.slice(0,10).findIndex(r=>r.some(c=>norm(c)==='수험번호'));
     if(hi<0){ alert('수험번호 열을 찾지 못했습니다. 원생마스터 파일을 올려 주세요.'); return; }
-    const H=rows[hi].map(norm), cE=H.indexOf('수험번호'), cP=H.findIndex(h=>/^(보호자|학부모)(HP|연락처|휴대폰|전화)/i.test(h)), cS=H.indexOf('상태');
+    const H=rows[hi].map(norm), cE=H.indexOf('수험번호'), cP=H.findIndex(h=>/^(보호자|학부모)(HP|연락처|휴대폰|전화)/i.test(h)), cS=H.indexOf('상태'), cN=H.findIndex(h=>h==='보호자'||h==='보호자명'||h==='학부모명');
     if(cP<0){ alert("'보호자HP' 열이 없습니다.\n교무업무 → 원생마스터 조회에서 '인적 사항 숨김'을 해제하고 다시 받아 주세요."); return; }
-    const phoneBy=new Map(); rows.slice(hi+1).forEach(r=>{ const ex=digits(r[cE]); if(!ex) return; if(cS>=0&&String(r[cS]).trim()&&String(r[cS]).trim()!=='재원') return; const t=telFmt(r[cP]); if(t&&!phoneBy.has(ex)) phoneBy.set(ex,t); });
+    const phoneBy=new Map(); rows.slice(hi+1).forEach(r=>{ const ex=digits(r[cE]); if(!ex) return; if(cS>=0&&String(r[cS]).trim()&&String(r[cS]).trim()!=='재원') return; const t=telFmt(r[cP]); if(t&&!phoneBy.has(ex)) phoneBy.set(ex,{tel:t, pname:cN>=0?String(r[cN]??'').trim():''}); });
     const who=$('#smsWho').value;
     const L=live(sea).filter(r=>who==='all'||entered(r)).sort((a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.group||'').localeCompare(String(b.group||''))||String(a.sid||'').localeCompare(String(b.sid||''),undefined,{numeric:true}));
     const out=[], noPhone=[], noLife=new Set();
-    L.forEach(r0=>{ const r=withTeachers(r0), f=r.f||{}, tel=phoneBy.get(String(r.exam));
+    L.forEach(r0=>{ const r=withTeachers(r0), f=r.f||{}, pr=phoneBy.get(String(r.exam)), tel=pr&&pr.tel;
       if(!tel){ noPhone.push(`${r.name}(${r.exam})`); return; }
       if(!f['생활담임연락처']) noLife.add(`${r.ban||''}반 ${r.group||''}`.trim());
-      out.push({'연락처':tel,'반':r.ban||'','그룹':r.group||'','학번':r.sid||'','이름':r.name,'생활담임':f['생활담임']||'','생활담임 연락처':f['생활담임연락처']||'','학과담임':f['LC']||''}); });
+      out.push({'전화번호':tel.replace(/\D/g,''),'필드1':r.ban||'','필드2':r.group||'','필드3':r.sid||'','필드4':r.name,'필드5':f['생활담임']||'','필드6':f['생활담임연락처']||'','필드7':f['LC']||'','필드8':pr.pname,'필드9':tel}); });   // 문자 발송 시스템 업로드 양식: 전화번호(- 없이) · 필드1~
     if(!L.length){ alert(`${sea}에 ${who==='all'?'':'입소한 '}학생이 없습니다.`); return; }
     if(!out.length){ alert(`${sea} 명단과 맞는 학생이 없습니다. 시즌을 확인해 주세요.`); return; }
     const warn=[]; if(noPhone.length) warn.push(`보호자HP가 없어 빠지는 학생 ${noPhone.length}명: ${noPhone.slice(0,10).join(', ')}${noPhone.length>10?' …':''}`);
     if(noLife.size) warn.push(`담임 설정에 생활담임 연락처가 없는 반·그룹: ${[...noLife].join(', ')}`);
     if(!smsTextOf(sea)) warn.push(`${sea} 문자 내용이 비어 있습니다 ('문자 내용'에서 입력)`);
     if(warn.length && !confirm(warn.join('\n\n')+`\n\n그래도 ${out.length}명으로 엑셀을 만들까요?`)) return;
-    const ws=XLSX.utils.json_to_sheet(out); ws['!cols']=[16,6,6,8,10,10,16,10].map(w=>({wch:w}));
+    const ws=XLSX.utils.json_to_sheet(out); ws['!cols']=[14,6,6,8,10,10,16,10,10,16].map(w=>({wch:w})); Object.keys(ws).filter(k=>/^A\d+$/.test(k)&&k!=='A1').forEach(k=>{ ws[k].t='s'; ws[k].z='@'; });   // 전화번호 앞 0 유지
     const wb2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb2,ws,'문자발송');
     const d=new Date(), stamp=`${String(d.getFullYear()).slice(2)}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
     XLSX.writeFile(wb2,`${stamp}_${sea} 학부모 문자_${who==='all'?'전체':'입소자'}.xlsx`);
