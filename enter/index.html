@@ -139,7 +139,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20261231_22:27</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_09:32</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -1155,10 +1155,10 @@ function readFile(f){
   };
   rd.readAsArrayBuffer(f);
 }
-const sameRec = (a,b) => JSON.stringify([a.name,a.school||'',a.gender,a.ban,a.group,a.sid,a.f]) === JSON.stringify([b.name||'',b.school||'',b.gender||'',b.ban||'',b.group||'',b.sid||'',b.f||{}]);
+const sameRec = (a,b) => diffFields(a,b).length===0;   // 항목 값만 비교 (저장 순서·빈칸 차이는 무시)
 function diffFields(n,o){
-  const out=[]; [['name','이름'],['school','출신고'],['gender','성별'],['ban','반'],['group','그룹'],['sid','학번']].forEach(([k,l])=>{ if((n[k]||'')!==(o[k]||'')) out.push(l); });
-  FIELDS.forEach(([k,l])=>{ if((n.f[k]??'')!==((o.f||{})[k]??'')) out.push(l); });
+  const out=[]; [['name','이름'],['school','출신고'],['gender','성별'],['ban','반'],['group','그룹'],['sid','학번']].forEach(([k,l])=>{ if(String(n[k]??'').trim()!==String(o[k]??'').trim()) out.push(l); });
+  FIELDS.forEach(([k,l])=>{ if(String((n.f||{})[k]??'').trim()!==String((o.f||{})[k]??'').trim()) out.push(l); });
   return out;
 }
 function showPreview(){
