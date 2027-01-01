@@ -150,7 +150,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_15:14</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_16:14</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -202,6 +202,7 @@ select.pay.paid{color:#15803d}
         <span class="chip on" data-v="all">전체</span><span class="chip" data-v="in">입소</span><span class="chip" data-v="no">미입소</span><span class="chip" data-v="cxl">명단 제외</span>
       </div>
       <select id="fSort"><option value="pending">미입소 먼저</option><option value="ban">반·학번순</option><option value="in">입소시간순</option><option value="name">이름순</option></select>
+      <button class="btn sm line" id="printPending" title="입소 처리 없이 영수증만 출력">미입소자 영수증 일괄 출력</button>
       <input type="text" id="fQ" placeholder="이름·학번·수험번호 검색" style="margin-left:auto">
     </div>
     <div class="tblwrap"><table id="listTbl"></table></div>
@@ -667,6 +668,25 @@ function printReceipt(r, tpl){
   }, 150);
 }
 
+/* 미입소자 영수증 일괄 출력: 반 → 그룹 → 이름 순, 한 번에 출력 (입소 기록은 건드리지 않음) */
+function printBatch(list){
+  const rs=list.map(withTeachers);
+  const fr=document.createElement('iframe');
+  fr.style.cssText='position:fixed;right:0;bottom:0;width:73mm;height:10px;border:0;visibility:hidden';
+  document.body.appendChild(fr);
+  const first=receiptHTML(rs[0]);
+  const style=(first.match(/<style>[\s\S]*?<\/style>/)||[''])[0];
+  const bodies=rs.map((r,i)=>{ const h=receiptHTML(r); const b=(h.match(/<body>([\s\S]*)<\/body>/)||['',''])[1]; return `<div class="rc">${b.replace('id="barcode"',`id="bc${i}"`)}</div>`; });
+  const d=fr.contentDocument; d.open();
+  d.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">${style}<style>body{padding-top:0!important}.rc{padding-top:10mm;break-after:page;page-break-after:always}.rc:last-child{break-after:auto;page-break-after:auto}</style></head><body>${bodies.join('')}</body></html>`);
+  d.close();
+  rs.forEach((r,i)=>{ const bc=d.getElementById('bc'+i); try{ if(bc){ if(r.sid) JsBarcode(bc,String(r.sid),{format:'CODE128',width:3,height:70,displayValue:false}); else bc.remove(); } }catch(e){} });
+  const maxPx=Math.max(...[...d.querySelectorAll('.rc')].map(x=>x.getBoundingClientRect().height));
+  const mm=Math.ceil(maxPx*25.4/96)+16+2;
+  const st=d.createElement('style'); st.textContent=`@page{size:79mm ${Math.max(mm,60)}mm;margin:0 3mm 8mm}`; d.head.appendChild(st);
+  setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ toast('출력 실패: '+e.message); } setTimeout(()=>fr.remove(), 3000); }, 300);
+}
+
 /* ───────── 입소 체크 ───────── */
 const scanIn=$('#scanInput');
 function beep(ok){
@@ -844,6 +864,12 @@ function listRows(){
     name:(a,b)=>(a.name||'').localeCompare(b.name||'','ko') }[$('#fSort').value];
   return rs.sort(cmp);
 }
+$('#printPending').onclick=()=>{
+  const L=live(selSeason).filter(r=>!entered(r)).sort((a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.group||'').localeCompare(String(b.group||''))||String(a.name||'').localeCompare(String(b.name||''),'ko'));
+  if(!L.length){ toast(`${selSeason} 미입소자가 없습니다`); return; }
+  if(!confirm(`${selSeason} 미입소자 ${L.length}명의 영수증을 반 → 그룹 → 이름 순으로 한 번에 출력합니다.\n(입소 처리는 하지 않습니다)`)) return;
+  printBatch(L); toast(`미입소자 ${L.length}명 영수증 출력`);
+};
 function renderList(){
   // 비고 입력 중에 화면이 다시 그려져도 쓰던 내용·커서를 지킴
   const ae=document.activeElement, keep=(ae&&ae.dataset&&ae.dataset.note)?{id:ae.dataset.note, v:ae.value, a:ae.selectionStart, z:ae.selectionEnd}:null;
