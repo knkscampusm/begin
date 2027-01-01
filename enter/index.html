@@ -150,7 +150,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_15:10</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_15:14</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -345,7 +345,7 @@ select.pay.paid{color:#15803d}
     <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">학부모 문자 발송 엑셀</h3><button class="btn gray sm" data-mclose="m_sms">닫기</button></div>
 
     <div class="row" style="margin-bottom:6px"><span class="muted">대상</span>
-      <select id="smsSeason"></select><select id="smsWho"><option value="in">입소한 학생만</option><option value="all">전체 (미입소 포함)</option></select><button class="btn line sm" id="smsEdit">문자 내용</button></div>
+      <select id="smsSeason"></select><select id="smsWho"><option value="in">입소한 학생만</option><option value="all">전체 (미입소 포함)</option></select><button class="btn line sm" id="smsEdit">문자 내용</button><button class="btn line sm" id="smsCopy">문자 내용 복사</button></div>
     <p class="muted" style="margin:0 0 8px">원생마스터(인적 사항 숨김 해제) 파일을 올리면 <b>보호자HP</b>로 문자 발송용 엑셀을 받고 문자 내용이 복사됩니다. 연락처는 저장하지 않습니다.</p>
     <div class="drop" id="smsDrop">원생마스터 파일을 끌어오거나 눌러서 선택<input type="file" id="smsFile" accept=".xlsx,.xls,.csv" hidden></div>
     <div class="muted" id="smsMsg" style="margin-top:6px"></div>
@@ -1085,10 +1085,17 @@ https://m.site.naver.com/1YDfE
 Good Better Best
 강남대성기숙 의대관` };
 let SMS={};
+// 클립보드 복사: 새 방식이 막히면 예전 방식(execCommand)으로 한 번 더
+function copyTxt(t){
+  const old=()=>{ const ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.focus(); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); return ok; };
+  if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(t).then(()=>true, ()=>old());
+  return Promise.resolve(old());
+}
 const smsTextOf=sea=>(SMS[sea]&&SMS[sea].text)||SMS_DEFAULT[sea]||'';
 $('#smsSeason').innerHTML=SEASONS.map(x=>`<option>${x}</option>`).join('');
 $('#smsEdit').onclick=()=>{ const sea=$('#smsSeason').value; $('#smsMTitle').textContent=`문자 내용 · ${sea}`; $('#smsText').value=smsTextOf(sea);
   $('#smsTMsg').textContent=smsTextOf(sea)?(SMS[sea]&&SMS[sea].at?`마지막 저장 ${SMS[sea].at}`:'기본 문구'):`${sea} 문구를 입력해 주세요`; $('#smsModal').classList.add('open'); $('#smsText').focus(); };
+$('#smsCopy').onclick=()=>{ const sea=$('#smsSeason').value, t=smsTextOf(sea); if(!t){ toast(`${sea} 문자 내용이 비어 있습니다`); return; } copyTxt(t).then(ok=>toast(ok?`${sea} 문자 내용 복사 완료`:'복사 실패: 문자 내용 창에서 직접 복사해 주세요')); };
 $('#smsClose').onclick=()=>$('#smsModal').classList.remove('open');
 $('#smsSave').onclick=async()=>{ const sea=$('#smsSeason').value, text=$('#smsText').value; const nowD=new Date(), at=`${ymd(nowD)} ${hm(nowD)}`;
   try{ const ref=db.collection(COL).doc('_sms'); await ref.set({updatedAt:TS()},{merge:true}); await ref.update(new firebase.firestore.FieldPath('seasons',sea),{text,at}); SMS[sea]={text,at}; $('#smsTMsg').textContent=`저장 완료 (${at})`; toast('문자 내용 저장'); }
@@ -1126,9 +1133,10 @@ function smsBuild(file){
     const wb2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb2,ws,'문자발송');
     const d=new Date(), stamp=`${String(d.getFullYear()).slice(2)}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
     XLSX.writeFile(wb2,`${stamp}_${sea} 학부모 문자_${who==='all'?'전체':'입소자'}.xlsx`);
-    const txt=smsTextOf(sea), done=m=>{ $('#smsMsg').textContent=m; toast(m); };
-    if(txt && navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>done(`엑셀 다운로드 + 문자 내용 복사 완료 (${who==='all'?'전체':'입소한 학생'} ${out.length}명)`),()=>done(`엑셀 다운로드 완료 (${out.length}명) · 문자 내용은 '문자 내용'에서 복사해 주세요`));
-    else done(`엑셀 다운로드 완료 (${out.length}명)`);
+    const txt=smsTextOf(sea), done=m=>{ $('#smsMsg').innerHTML=m; toast(m.replace(/<[^>]+>/g,'')); };
+    if(!txt){ done(`엑셀 다운로드 완료 (${out.length}명) · ${sea} 문자 내용이 비어 있습니다`); return; }
+    copyTxt(txt).then(ok=>done(ok?`엑셀 다운로드 + <b>문자 내용 복사 완료</b> (${who==='all'?'전체':'입소한 학생'} ${out.length}명) · 발송 화면에 바로 붙여넣기(Ctrl+V) 하세요`
+                                   :`엑셀 다운로드 완료 (${out.length}명) · 문자 내용 자동 복사가 막혀서 <b>'문자 내용 복사'</b> 버튼을 눌러 주세요`));
   };
   rd.readAsArrayBuffer(file);
 }
