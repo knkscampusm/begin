@@ -19,6 +19,11 @@ header h1{font-size:17px;margin:0;font-weight:700}
 .tabs{display:flex;gap:4px;margin-left:auto}
 .btn.del{background:#fff;color:var(--bad,#c0392b);border:1px solid #f0c4be}.btn.del:hover{background:#fdecea}
 .stat.chk{cursor:pointer}.stat.chk:hover{border-color:var(--bad,#c0392b)}
+.tiles-h{font-size:15px;margin:18px 2px 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.tile .tt{font-weight:700;font-size:15px}.tile .td{color:var(--sub);font-size:12.5px;line-height:1.5;flex:1}.tile .ts{font-size:12px;color:var(--ok,#15803d);min-height:0}
+.tile .btn{align-self:flex-start;margin-top:4px}
 .foot{text-align:center;padding:28px 0 36px}.foot img{height:30px;opacity:.85}
 .tabs button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:14px;cursor:pointer}
 .tabs button.on{background:#fff;color:var(--pd);font-weight:700}
@@ -65,7 +70,9 @@ h3{margin:0 0 10px;font-size:15px}
 .tgrid label{display:flex;align-items:center;gap:8px;background:#f8fafb;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .tgrid label b{min-width:64px;font-size:13px}.tgrid label small{color:var(--sub);font-size:11px;min-width:32px}
 .tgrid input{flex:1;min-width:0;border:1px solid #cfd5db;border-radius:6px;padding:6px 8px;font-size:14px}
-.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50;align-items:center;justify-content:center;padding:20px}
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50;}
+#smsModal{z-index:60}
+.modal{align-items:center;justify-content:center;padding:20px}
 .modal.open{display:flex}
 .rgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px}
 #rText{width:100%;height:46vh;border:1px solid #cfd5db;border-radius:8px;padding:10px;font:14px/1.6 "Malgun Gothic",sans-serif;resize:vertical;white-space:pre;overflow:auto}
@@ -139,7 +146,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_09:32</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_14:25</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -224,53 +231,15 @@ select.pay.paid{color:#15803d}
     <div id="pvDetail"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="saveBtn">저장</button><span class="muted" id="saveMsg"></span></div>
   </div>
-  <div class="card" id="payCard">
-    <h3>미납자 명단 업로드 (단체복비 · 교재비 · 콘텐츠비)</h3>
-    <p class="muted" style="margin-top:0">DSA <b>미납자 명단</b> 엑셀을 그대로 올리세요. 미납상세(또는 발급계좌·미납액)를 보고 단체복비·교재비·콘텐츠비를 구분합니다.<br>
-    · 명단에 있는 수험번호 = <b>미납</b>, 없는 학생 = <b>완납</b> · 발급계좌가 비어 있는 줄은 무시(미납 아님)<br>
-    · 파일에 나온 항목만 바꿉니다(단체복 명단만 올리면 단체복비만 바뀜). 계좌·금액·연락처는 저장하지 않습니다.</p>
-    <div class="drop" id="payDrop">미납자 명단 파일을 끌어오거나 눌러서 선택<input type="file" id="payFile" accept=".xlsx,.xls,.csv" hidden></div>
-    <div id="payPv" style="display:none;margin-top:12px">
-      <div class="row" id="paySeas" style="margin-bottom:8px"></div>
-      <div class="tblwrap" style="max-height:none"><table id="payTbl"></table></div>
-      <div id="payNote" class="muted" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:10px"><button class="btn" id="paySave">반영</button><span class="muted" id="payMsg"></span></div>
-    </div>
-  </div>
-  <div class="card" id="sizeCard">
-    <h3>단체복 사이즈 업로드</h3>
-    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 단체복 사이즈(상/하의 SET) · 단체복 사이즈(후드집업)</b><br>· 수험번호로 학생을 찾아 영수증의 단체복사이즈·후드집업사이즈에 넣습니다 · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
-    <div class="drop" id="sizeDrop">단체복 사이즈 파일을 끌어오거나 눌러서 선택<input type="file" id="sizeFile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
-    <div id="sizePv" style="display:none;margin-top:12px">
-      <div class="tblwrap" style="max-height:none"><table id="sizeTbl"></table></div>
-      <div id="sizeNote" class="muted" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:10px"><button class="btn" id="sizeSave">반영</button><span class="muted" id="sizeMsg"></span></div>
-    </div>
-  </div>
-  <div class="card" id="roomCard">
-    <h3>독서실 배정 업로드</h3>
-    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 독서실 동 · 층 · 번호</b><br>· 영수증의 독서실(층-구역-번호)에 <b>층-[구역]-번호번</b> 형식 · Q1-4 구역만 <b>L층-[Q1-4]-12번</b>, 나머지 Q1- 구역은 층과 상관없이 <b>Q동-[Q1-1]-56번</b> · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
-    <div class="drop" id="roomDrop">독서실 배정 파일을 끌어오거나 눌러서 선택<input type="file" id="roomFile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
-    <div id="roomPv" style="display:none;margin-top:12px">
-      <div class="tblwrap" style="max-height:none"><table id="roomTbl"></table></div>
-      <div id="roomNote" class="muted" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:10px"><button class="btn" id="roomSave">반영</button><span class="muted" id="roomMsg"></span></div>
-    </div>
-  </div>
-  <div class="card row" id="resetCard">
-    <div><h3 style="margin:0 0 4px">입소 기록 초기화</h3><span class="muted">테스트로 찍은 입소 기록을 지웁니다. 선택한 시즌 학생들의 <b>입소시간만</b> 지우고 명단·납부·비고 등은 그대로 둡니다.</span></div>
-    <select id="resetSeason" style="margin-left:auto"></select>
-    <button class="btn" id="resetBtn" style="background:var(--bad,#c0392b)">입소 기록 지우기</button>
-  </div>
-  <div class="card row" id="rcptCard">
-    <div><h3 style="margin:0 0 4px">영수증 양식</h3><span class="muted">시즌별 영수증 문구·항목을 고치고 미리보기로 확인합니다.</span></div>
-    <button class="btn" id="rOpen" style="margin-left:auto">영수증 양식 열기</button>
-  </div>
-  <div class="card row" id="teachCard">
-    <div><h3 style="margin:0 0 4px">담임 설정</h3><span class="muted">반·그룹별 학과담임·생활담임·강의실을 정하면 입소 화면·영수증·현황에 자동으로 표시됩니다.</span></div>
-    <button class="btn" id="tOpen" style="margin-left:auto">담임 설정 열기</button>
-  </div>
-  </div>
+  <h3 class="tiles-h">추가 자료 · 설정</h3>
+  <div class="tiles">
+    <div class="tile"><div class="tt">미납자 명단</div><div class="td">단체복비 · 교재비 · 콘텐츠비 미납/완납 반영</div><div class="ts" id="ts_m_pay"></div><button class="btn sm" data-m="m_pay">업로드</button></div>
+    <div class="tile"><div class="tt">단체복 사이즈</div><div class="td">단체복 · 후드집업 사이즈 반영</div><div class="ts" id="ts_m_size"></div><button class="btn sm" data-m="m_size">업로드</button></div>
+    <div class="tile"><div class="tt">독서실 배정</div><div class="td">독서실 자리(층-[구역]-번호) 반영</div><div class="ts" id="ts_m_room"></div><button class="btn sm" data-m="m_room">업로드</button></div>
+    <div class="tile"><div class="tt">담임 설정</div><div class="td">반·그룹별 학과담임 · 생활담임 · 연락처 · 강의실</div><div class="ts" id="ts_"></div><button class="btn sm" id="tOpen">열기</button></div>
+    <div class="tile"><div class="tt">영수증 양식</div><div class="td">시즌별 영수증 문구 수정 · 미리보기</div><div class="ts" id="ts_"></div><button class="btn sm" id="rOpen">열기</button></div>
+    <div class="tile"><div class="tt">학부모 문자</div><div class="td">생활담임 안내 문자 발송 엑셀 · 문자 내용</div><div class="ts" id="ts_m_sms"></div><button class="btn sm" data-m="m_sms">열기</button></div>
+    <div class="tile"><div class="tt">입소 기록 초기화</div><div class="td">테스트로 찍은 입소시간 지우기</div><div class="ts" id="ts_m_reset"></div><button class="btn sm" data-m="m_reset">열기</button></div>
   </div>
 </section>
 </main>
@@ -308,6 +277,83 @@ select.pay.paid{color:#15803d}
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">확인 필요 학생</h3><button class="btn gray sm" id="chkClose">닫기</button></div>
     <p class="muted" style="margin:0 0 10px" id="chkHelp"></p>
     <div class="tblwrap" style="max-height:60vh"><table id="chkTbl"></table></div>
+  </div>
+</div>
+
+<div class="modal" id="smsModal">
+  <div class="mbox" style="width:min(640px,100%)">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0" id="smsMTitle">문자 내용</h3><button class="btn gray sm" id="smsClose">닫기</button></div>
+    <p class="muted" style="margin:0 0 8px">{필드1} 반 · {필드2} 그룹 · {필드3} 학번 · {필드4} 이름 · {필드5} 생활담임 · {필드6} 생활담임 연락처 · {필드7} 학과담임(윈터)/L&amp;C</p>
+    <textarea id="smsText" style="width:100%;height:46vh;border:1px solid #cfd5db;border-radius:8px;padding:10px;font:14px/1.6 'Malgun Gothic',sans-serif"></textarea>
+    <div class="row" style="margin-top:10px"><span class="muted" id="smsTMsg"></span><button class="btn" id="smsSave" style="margin-left:auto">저장</button></div>
+  </div>
+</div>
+
+<div class="modal" id="m_pay">
+  <div class="mbox" style="width:min(860px,100%)">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">미납자 명단 업로드 (단체복비 · 교재비 · 콘텐츠비)</h3><button class="btn gray sm" data-mclose="m_pay">닫기</button></div>
+
+    <p class="muted" style="margin-top:0">DSA <b>미납자 명단</b> 엑셀을 그대로 올리세요. 미납상세(또는 발급계좌·미납액)를 보고 단체복비·교재비·콘텐츠비를 구분합니다.<br>
+    · 명단에 있는 수험번호 = <b>미납</b>, 없는 학생 = <b>완납</b> · 발급계좌가 비어 있는 줄은 무시(미납 아님)<br>
+    · 파일에 나온 항목만 바꿉니다(단체복 명단만 올리면 단체복비만 바뀜). 계좌·금액·연락처는 저장하지 않습니다.</p>
+    <div class="drop" id="payDrop">미납자 명단 파일을 끌어오거나 눌러서 선택<input type="file" id="payFile" accept=".xlsx,.xls,.csv" hidden></div>
+    <div id="payPv" style="display:none;margin-top:12px">
+      <div class="row" id="paySeas" style="margin-bottom:8px"></div>
+      <div class="tblwrap" style="max-height:none"><table id="payTbl"></table></div>
+      <div id="payNote" class="muted" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="paySave">반영</button><span class="muted" id="payMsg"></span></div>
+    </div>
+  
+  </div>
+</div>
+<div class="modal" id="m_size">
+  <div class="mbox" style="width:min(860px,100%)">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">단체복 사이즈 업로드</h3><button class="btn gray sm" data-mclose="m_size">닫기</button></div>
+
+    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 단체복 사이즈(상/하의 SET) · 단체복 사이즈(후드집업)</b><br>· 수험번호로 학생을 찾아 영수증의 단체복사이즈·후드집업사이즈에 넣습니다 · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
+    <div class="drop" id="sizeDrop">단체복 사이즈 파일을 끌어오거나 눌러서 선택<input type="file" id="sizeFile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+    <div id="sizePv" style="display:none;margin-top:12px">
+      <div class="tblwrap" style="max-height:none"><table id="sizeTbl"></table></div>
+      <div id="sizeNote" class="muted" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="sizeSave">반영</button><span class="muted" id="sizeMsg"></span></div>
+    </div>
+  
+  </div>
+</div>
+<div class="modal" id="m_room">
+  <div class="mbox" style="width:min(860px,100%)">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">독서실 배정 업로드</h3><button class="btn gray sm" data-mclose="m_room">닫기</button></div>
+
+    <p class="muted" style="margin-top:0">업로드 양식: <b>수험번호 · 독서실 동 · 층 · 번호</b><br>· 영수증의 독서실(층-구역-번호)에 <b>층-[구역]-번호번</b> 형식 · Q1-4 구역만 <b>L층-[Q1-4]-12번</b>, 나머지 Q1- 구역은 층과 상관없이 <b>Q동-[Q1-1]-56번</b> · 파일에 없는 학생은 그대로 둡니다 · 원생 명단을 다시 올려도 유지됩니다.</p>
+    <div class="drop" id="roomDrop">독서실 배정 파일을 끌어오거나 눌러서 선택<input type="file" id="roomFile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+    <div id="roomPv" style="display:none;margin-top:12px">
+      <div class="tblwrap" style="max-height:none"><table id="roomTbl"></table></div>
+      <div id="roomNote" class="muted" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="roomSave">반영</button><span class="muted" id="roomMsg"></span></div>
+    </div>
+  
+  </div>
+</div>
+<div class="modal" id="m_sms">
+  <div class="mbox" style="width:min(860px,100%)">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">학부모 문자 발송 엑셀</h3><button class="btn gray sm" data-mclose="m_sms">닫기</button></div>
+
+    <div class="row" style="margin-bottom:6px"><span class="muted">대상</span>
+      <select id="smsSeason"></select><select id="smsWho"><option value="in">입소한 학생만</option><option value="all">전체 (미입소 포함)</option></select><button class="btn line sm" id="smsEdit">문자 내용</button></div>
+    <p class="muted" style="margin:0 0 8px">원생마스터(인적 사항 숨김 해제) 파일을 올리면 <b>보호자HP</b>로 문자 발송용 엑셀을 받고 문자 내용이 복사됩니다. 연락처는 저장하지 않습니다.<br>
+    열 순서: 연락처 · 반({필드1}) · 그룹({필드2}) · 학번({필드3}) · 이름({필드4}) · 생활담임({필드5}) · 생활담임 연락처({필드6}) · 학과담임/L&amp;C({필드7})</p>
+    <div class="drop" id="smsDrop">원생마스터 파일을 끌어오거나 눌러서 선택<input type="file" id="smsFile" accept=".xlsx,.xls,.csv" hidden></div>
+    <div class="muted" id="smsMsg" style="margin-top:6px"></div>
+  
+  </div>
+</div>
+<div class="modal" id="m_reset">
+  <div class="mbox" style="width:min(560px,100%)">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">입소 기록 초기화</h3><button class="btn gray sm" data-mclose="m_reset">닫기</button></div>
+
+    <p class="muted" style="margin:0 0 12px">테스트로 찍은 입소 기록을 지웁니다. 선택한 시즌 학생들의 <b>입소시간만</b> 지우고 명단·납부·비고 등은 그대로 둡니다.</p>
+    <div class="row"><select id="resetSeason"></select><button class="btn" id="resetBtn" style="background:var(--bad,#c0392b)">입소 기록 지우기</button></div>
+
   </div>
 </div>
 
@@ -420,7 +466,7 @@ function teacherRow(r, field){
 function withTeachers(r){
   if(!r) return r;
   const f={...(r.f||{})};
-  const life=teacherRow(r,'life'); if(life) f['생활담임']=life.life;
+  const life=teacherRow(r,'life'); if(life){ f['생활담임']=life.life; if(life.phone) f['생활담임연락처']=life.phone; }
   const room=teacherRow(r,'room'); if(room) f['강의실']=room.room;
   if(r.season==='윈터스쿨'){ const hr=teacherRow(r,'homeroom'); if(hr) f['LC']=hr.homeroom; }
   Object.entries(r.pay||{}).forEach(([k,v])=>{ if(v) f[k]=v; });   // 현황에서 바꾼 납부 상태
@@ -1013,6 +1059,78 @@ $('#resetBtn').onclick=async()=>{
   btn.disabled=false;
 };
 
+/* ───────── 학부모 문자 발송 엑셀 (연락처는 파일에서만 읽고 저장하지 않음) ───────── */
+const SMS_DEFAULT={ '윈터스쿨':`[강남대성기숙 의대관]
+윈터스쿨 고3과정 {필드4}학생의 생활담임, 학과담임과 기타 디멤버 서비스 등에 대하여 알려드리겠습니다.
+
+① 과정 : 윈터스쿨 고3과정
+② 반(그룹) : {필드1}반 ({필드2}그룹)
+③ 이름(학번) : {필드4}({필드3})
+④ 생활담임 : {필드5} 선생님 (전화번호 {필드6})
+⑤ 학과담임 : {필드7} 선생님
+
+■ 디멤버 회원가입 등 안내 : 
+https://m.site.naver.com/1YDfE
+
+감사합니다.
+
+Good Better Best
+강남대성기숙 의대관` };
+let SMS={};
+const smsTextOf=sea=>(SMS[sea]&&SMS[sea].text)||SMS_DEFAULT[sea]||'';
+$('#smsSeason').innerHTML=SEASONS.map(x=>`<option>${x}</option>`).join('');
+$('#smsEdit').onclick=()=>{ const sea=$('#smsSeason').value; $('#smsMTitle').textContent=`문자 내용 · ${sea}`; $('#smsText').value=smsTextOf(sea);
+  $('#smsTMsg').textContent=smsTextOf(sea)?(SMS[sea]&&SMS[sea].at?`마지막 저장 ${SMS[sea].at}`:'기본 문구'):`${sea} 문구를 입력해 주세요`; $('#smsModal').classList.add('open'); $('#smsText').focus(); };
+$('#smsClose').onclick=()=>$('#smsModal').classList.remove('open');
+$('#smsSave').onclick=async()=>{ const sea=$('#smsSeason').value, text=$('#smsText').value; const nowD=new Date(), at=`${ymd(nowD)} ${hm(nowD)}`;
+  try{ const ref=db.collection(COL).doc('_sms'); await ref.set({updatedAt:TS()},{merge:true}); await ref.update(new firebase.firestore.FieldPath('seasons',sea),{text,at}); SMS[sea]={text,at}; $('#smsTMsg').textContent=`저장 완료 (${at})`; toast('문자 내용 저장'); }
+  catch(e){ $('#smsTMsg').textContent='저장 실패: '+e.message; } };
+try{ db.collection(COL).doc('_sms').get().then(d=>{ SMS=(d.exists&&d.data().seasons)||{}; }).catch(()=>{}); }catch(e){}
+$('#smsDrop').onclick=()=>$('#smsFile').click();
+$('#smsDrop').ondragover=e=>{e.preventDefault();$('#smsDrop').classList.add('over');};
+$('#smsDrop').ondragleave=()=>$('#smsDrop').classList.remove('over');
+$('#smsDrop').ondrop=e=>{e.preventDefault();$('#smsDrop').classList.remove('over'); if(e.dataTransfer.files[0]) smsBuild(e.dataTransfer.files[0]);};
+$('#smsFile').onchange=()=>{ if($('#smsFile').files[0]) smsBuild($('#smsFile').files[0]); $('#smsFile').value=''; };
+const telFmt=v=>{ let d=String(v??'').replace(/\D/g,''); if(/^1\d{9}$/.test(d)) d='0'+d; return d.length===11?`${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`:d.length===10?`${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`:''; };
+function smsBuild(file){
+  const sea=$('#smsSeason').value, rd=new FileReader();
+  rd.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array'}); const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    const hi=rows.slice(0,10).findIndex(r=>r.some(c=>norm(c)==='수험번호'));
+    if(hi<0){ alert('수험번호 열을 찾지 못했습니다. 원생마스터 파일을 올려 주세요.'); return; }
+    const H=rows[hi].map(norm), cE=H.indexOf('수험번호'), cP=H.findIndex(h=>/^(보호자|학부모)(HP|연락처|휴대폰|전화)/i.test(h)), cS=H.indexOf('상태');
+    if(cP<0){ alert("'보호자HP' 열이 없습니다.\n교무업무 → 원생마스터 조회에서 '인적 사항 숨김'을 해제하고 다시 받아 주세요."); return; }
+    const phoneBy=new Map(); rows.slice(hi+1).forEach(r=>{ const ex=digits(r[cE]); if(!ex) return; if(cS>=0&&String(r[cS]).trim()&&String(r[cS]).trim()!=='재원') return; const t=telFmt(r[cP]); if(t&&!phoneBy.has(ex)) phoneBy.set(ex,t); });
+    const who=$('#smsWho').value;
+    const L=live(sea).filter(r=>who==='all'||entered(r)).sort((a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.group||'').localeCompare(String(b.group||''))||String(a.sid||'').localeCompare(String(b.sid||''),undefined,{numeric:true}));
+    const out=[], noPhone=[], noLife=new Set();
+    L.forEach(r0=>{ const r=withTeachers(r0), f=r.f||{}, tel=phoneBy.get(String(r.exam));
+      if(!tel){ noPhone.push(`${r.name}(${r.exam})`); return; }
+      if(!f['생활담임연락처']) noLife.add(`${r.ban||''}반 ${r.group||''}`.trim());
+      out.push({'연락처':tel,'반':r.ban||'','그룹':r.group||'','학번':r.sid||'','이름':r.name,'생활담임':f['생활담임']||'','생활담임 연락처':f['생활담임연락처']||'','학과담임':f['LC']||''}); });
+    if(!L.length){ alert(`${sea}에 ${who==='all'?'':'입소한 '}학생이 없습니다.`); return; }
+    if(!out.length){ alert(`${sea} 명단과 맞는 학생이 없습니다. 시즌을 확인해 주세요.`); return; }
+    const warn=[]; if(noPhone.length) warn.push(`보호자HP가 없어 빠지는 학생 ${noPhone.length}명: ${noPhone.slice(0,10).join(', ')}${noPhone.length>10?' …':''}`);
+    if(noLife.size) warn.push(`담임 설정에 생활담임 연락처가 없는 반·그룹: ${[...noLife].join(', ')}`);
+    if(!smsTextOf(sea)) warn.push(`${sea} 문자 내용이 비어 있습니다 ('문자 내용'에서 입력)`);
+    if(warn.length && !confirm(warn.join('\n\n')+`\n\n그래도 ${out.length}명으로 엑셀을 만들까요?`)) return;
+    const ws=XLSX.utils.json_to_sheet(out); ws['!cols']=[16,6,6,8,10,10,16,10].map(w=>({wch:w}));
+    const wb2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb2,ws,'문자발송');
+    const d=new Date(), stamp=`${String(d.getFullYear()).slice(2)}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+    XLSX.writeFile(wb2,`${stamp}_${sea} 학부모 문자_${who==='all'?'전체':'입소자'}.xlsx`);
+    const txt=smsTextOf(sea), done=m=>{ $('#smsMsg').textContent=m; toast(m); };
+    if(txt && navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>done(`엑셀 다운로드 + 문자 내용 복사 완료 (${who==='all'?'전체':'입소한 학생'} ${out.length}명)`),()=>done(`엑셀 다운로드 완료 (${out.length}명) · 문자 내용은 '문자 내용'에서 복사해 주세요`));
+    else done(`엑셀 다운로드 완료 (${out.length}명)`);
+  };
+  rd.readAsArrayBuffer(file);
+}
+
+
+/* ───────── 관리 탭: 타일 → 모달 ───────── */
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>$('#'+b.dataset.m).classList.add('open'));
+document.querySelectorAll('[data-mclose]').forEach(b=>b.onclick=()=>$('#'+b.dataset.mclose).classList.remove('open'));
+['m_pay','m_size','m_room','m_sms','m_reset'].forEach(id=>{ const m=$('#'+id); m.addEventListener('mousedown',e=>{ if(e.target===m) m.classList.remove('open'); }); });
+
 /* ───────── 영수증 양식 (모달) ───────── */
 let rSeason='', rDirty=false, rTimer=null;
 const SAMPLE = { season:'', name:'홍길동', sid:'5000', exam:'1000', ban:'1', group:'K', gender:'남', school:'○○고등학교',
@@ -1072,10 +1190,10 @@ function tRender(){
     + ' 그룹을 비우면 그 반 전체, 반을 비우면 그 그룹 전체에 적용됩니다. 비워 둔 칸은 엑셀 값을 씁니다.';
   const cnt=x=>Z ? (x.group?live(tSeason).filter(r=>String(r.group||'')===x.group).length:0)
     : (x.ban||x.group)?live(tSeason).filter(r=>(!x.ban||String(r.ban||'')===x.ban)&&(!x.group||String(r.group||'')===x.group)).length:0;
-  $('#tTbl').innerHTML=`<tr>${Z?'':'<th>반</th>'}<th>그룹</th>${W?'<th>학과담임 <span class="muted">(선택)</span></th>':''}<th>생활담임</th><th>강의실</th><th>학생</th><th></th></tr>`+
+  $('#tTbl').innerHTML=`<tr>${Z?'':'<th>반</th>'}<th>그룹</th>${W?'<th>학과담임 <span class="muted">(선택)</span></th>':''}<th>생활담임</th><th>생활담임 연락처</th><th>강의실</th><th>학생</th><th></th></tr>`+
     (tRows.length ? tRows.map((x,i)=>{ const n=cnt(x);
       return `<tr data-i="${i}">${Z?'':`<td class="n"><input data-f="ban" value="${esc(x.ban||'')}" placeholder="반"></td>`}<td class="n"><input data-f="group" value="${esc(x.group||'')}" placeholder="그룹"></td>
-      ${W?`<td><input data-f="homeroom" value="${esc(x.homeroom||'')}"></td>`:''}<td><input data-f="life" value="${esc(x.life||'')}"></td><td><input data-f="room" value="${esc(x.room||'')}"></td>
+      ${W?`<td><input data-f="homeroom" value="${esc(x.homeroom||'')}"></td>`:''}<td><input data-f="life" value="${esc(x.life||'')}"></td><td><input data-f="phone" value="${esc(x.phone||'')}" placeholder="010-0000-0000"></td><td><input data-f="room" value="${esc(x.room||'')}"></td>
       <td class="muted">${n}명</td><td class="x"><button class="btn sm gray" data-del="${i}">삭제</button></td></tr>`; }).join('')
     : `<tr><td colspan="7" class="muted">아직 등록된 줄이 없습니다. '+ 줄 추가'를 눌러 주세요.</td></tr>`);
   $('#tTbl').querySelectorAll('input[data-f]').forEach(inp=>inp.oninput=()=>{ const tr=inp.closest('tr'), i=+tr.dataset.i; tRows[i][inp.dataset.f]=inp.value.trim(); tDirty=true; $('#tMsg').textContent='저장하지 않은 변경이 있습니다';
@@ -1084,10 +1202,10 @@ function tRender(){
 }
 $('#tOpen').onclick=()=>{ tSeason=selSeason||SEASONS[0]; tLoad(); $('#tMsg').textContent=''; tRender(); $('#tModal').classList.add('open'); };
 $('#tClose').onclick=()=>{ if(tDirty && !confirm('저장하지 않은 입력이 있습니다. 닫을까요?')) return; $('#tModal').classList.remove('open'); };
-$('#tAdd').onclick=()=>{ tRows.push({ban:'',group:'',homeroom:'',life:'',room:''}); tDirty=true; tRender(); const ins=$('#tTbl').querySelectorAll('tr:last-child input'); if(ins[0]) ins[0].focus(); };
+$('#tAdd').onclick=()=>{ tRows.push({ban:'',group:'',homeroom:'',life:'',phone:'',room:''}); tDirty=true; tRender(); const ins=$('#tTbl').querySelectorAll('tr:last-child input'); if(ins[0]) ins[0].focus(); };
 $('#tSave').onclick=async()=>{
   const Z=tSeason==='시즌ZERO';
-  const rows=tRows.map(x=>({ban:Z?'':String(x.ban||'').trim(),group:String(x.group||'').trim(),homeroom:tSeason==='윈터스쿨'?String(x.homeroom||'').trim():'',life:String(x.life||'').trim(),room:String(x.room||'').trim()}))
+  const rows=tRows.map(x=>({ban:Z?'':String(x.ban||'').trim(),group:String(x.group||'').trim(),homeroom:tSeason==='윈터스쿨'?String(x.homeroom||'').trim():'',life:String(x.life||'').trim(),phone:String(x.phone||'').trim(),room:String(x.room||'').trim()}))
                   .filter(x=>(x.ban||x.group)&&(x.homeroom||x.life||x.room));
   const keys=rows.map(x=>`${x.ban}|${x.group}`); const dup=keys.find((k,i)=>keys.indexOf(k)!==i);
   if(dup){ alert(Z?`같은 그룹이 두 번 있습니다: ${dup.split('|')[1]}`:`같은 반·그룹이 두 번 있습니다: ${dup.replace('|',' / ')||'(빈칸)'}`); return; }
