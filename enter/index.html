@@ -150,7 +150,7 @@ select.pay.paid{color:#15803d}
 </head>
 <body>
 <header>
-  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_16:14</span><span id="conn">연결 중…</span>
+  <h1 id="homeLink" title="입소 체크 화면으로" style="cursor:pointer">입소 체크</h1><span id="ver">v20270101_16:26</span><span id="conn">연결 중…</span>
   <div class="tabs">
     <button data-tab="scan" class="on">입소 체크</button>
     <button data-tab="stat">현황</button>
@@ -867,8 +867,12 @@ function listRows(){
 $('#printPending').onclick=()=>{
   const L=live(selSeason).filter(r=>!entered(r)).sort((a,b)=>banNum(a.ban)-banNum(b.ban)||String(a.group||'').localeCompare(String(b.group||''))||String(a.name||'').localeCompare(String(b.name||''),'ko'));
   if(!L.length){ toast(`${selSeason} 미입소자가 없습니다`); return; }
-  if(!confirm(`${selSeason} 미입소자 ${L.length}명의 영수증을 반 → 그룹 → 이름 순으로 한 번에 출력합니다.\n(입소 처리는 하지 않습니다)`)) return;
-  printBatch(L); toast(`미입소자 ${L.length}명 영수증 출력`);
+  if(!confirm(`${selSeason} 미입소자 ${L.length}명의 영수증을 반 → 그룹 → 이름 순으로 한 장씩 출력합니다. (약 ${Math.ceil(L.length*2/60)}분)\n(입소 처리는 하지 않습니다)`)) return;
+  // 한 명씩 따로 출력 (영수증이 한 장씩 잘려 나오게)
+  const btn=$('#printPending'); btn.disabled=true; let i=0;
+  const next=()=>{ if(i>=L.length){ btn.disabled=false; btn.textContent='미입소자 영수증 일괄 출력'; toast(`미입소자 ${L.length}명 영수증 출력 완료`); return; }
+    btn.textContent=`출력 중 ${i+1}/${L.length}`; printReceipt(L[i++]); setTimeout(next, 2000); };
+  next();
 };
 function renderList(){
   // 비고 입력 중에 화면이 다시 그려져도 쓰던 내용·커서를 지킴
